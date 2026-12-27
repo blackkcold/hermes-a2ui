@@ -8,8 +8,10 @@ agent to answer with a real interface instead of a paragraph.
 > same surface still reads as Markdown on every other surface.
 
 Status: **M0 skeleton** (see the milestone table in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
-The plugin manifest, component catalog and generated JSON Schema exist; tools are registered;
-storage, validation, the Markdown fallback (M1) and the desktop renderer (M2) are in progress.
+The plugin manifest, the 17-component catalog, the generated JSON Schema and CI exist; the two
+tools are registered (`a2ui_guide` works, `a2ui_present` is a stub until M1). The component set
+comes from a 154-scenario survey across four domains — see
+[`docs/RESEARCH-scenarios.md`](docs/RESEARCH-scenarios.md).
 
 ## What it will do
 

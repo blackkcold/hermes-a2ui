@@ -24,7 +24,7 @@ Fallbacks and robustness:
 
 | Item | Budget |
 |---|---|
-| components in the catalog | 16 |
+| components in the catalog | 17 |
 | tools | 2 (`a2ui_present`, `a2ui_guide`) |
 | transcript directive | 1 (`::a2ui{id="…"}`, ≤64 chars, never a payload) |
 | desktop half | ≤25 KB, single ESM, zero dependencies |

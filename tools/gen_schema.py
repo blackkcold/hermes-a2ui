@@ -43,10 +43,28 @@ def _field_schema(spec: dict) -> dict:
                 "key": {"type": "string"}, "label": {"type": "string", "maxLength": 24},
                 "align": {"enum": ["start", "center", "right"]},
                 "width": {"enum": ["narrow", "wide"]},
+                "best": {"enum": ["high", "low"]},
                 "mono": {"type": "boolean"}}}}
     if kind == "rows":
         return {"type": "array", "maxItems": spec.get("maxItems", 500),
                 "items": {"type": ["array", "object"]}}
+    if kind == "objects":
+        return {"type": "array", "maxItems": spec.get("maxItems", 100),
+                "items": {"type": "object"}}
+    if kind == "strings":
+        return {"type": "array", "maxItems": spec.get("maxItems", 120),
+                "items": {"type": "string"}}
+    if kind == "series":
+        return {"type": "array", "maxItems": spec.get("maxItems", 4), "items": {
+            "type": "object", "required": ["points"], "properties": {
+                "name": {"type": "string", "maxLength": 24},
+                "tone": {"enum": ["accent", "ok", "warn", "danger"]},
+                "points": {"type": "array", "maxItems": 120,
+                           "items": {"type": ["number", "null"]}}}}}
+    if kind == "band":
+        return {"type": "object", "required": ["from", "to"], "properties": {
+            "from": {"type": "number"}, "to": {"type": "number"},
+            "tone": {"enum": ["accent", "ok", "warn", "danger"]}}}
     return {}
 
 
