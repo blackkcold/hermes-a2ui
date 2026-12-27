@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "trend-check",
+  "root": "root",
+  "components": [
+    {"id": "root", "component": "Column", "children": ["head", "trend", "mix", "status"]},
+    {"id": "head", "component": "Text", "text": "磁盘与投递趋势", "variant": "h3"},
+    {"id": "trend", "component": "TrendLine", "unit": "G", "caption": "根分区占用（近 12 次采样）",
+      "series": [{"name": "used", "points": [17.1, 17.4, 17.9, 18.2, 19.0, 19.4, 20.1, 20.6, 21.0, 21.8, 22.4, 23.0]}]},
+    {"id": "mix", "component": "BarSeries", "mode": "stacked100", "caption": "磁盘去向",
+      "rows": [
+        {"label": "现在", "segments": [{"name": "/usr", "value": 8}, {"name": "WebDAV", "value": 3.6}, {"name": "tools", "value": 1.5}, {"name": "其他", "value": 9.9}]}
+      ]},
+    {"id": "status", "component": "StepFlow", "steps": [
+      {"title": "journald 限到 256M", "status": "done"},
+      {"title": "rsyslog maxsize", "status": "done"},
+      {"title": "sftpgo 轮转", "status": "active", "note": "验证中"},
+      {"title": "Docker daemon.json", "status": "pending"}
+    ]}
+  ]
+}

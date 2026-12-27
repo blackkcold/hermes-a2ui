@@ -1,19 +1,33 @@
 """hermes-a2ui — A2UI (Agent-to-User Interface) rendering for Hermes.
 
-M0 skeleton: the manifest, the catalog and the tool registrations exist. Validation,
-storage and the Markdown fallback land in M1; the desktop renderer in M2. The milestone
-table lives in docs/ARCHITECTURE.md.
+Gateway half: a2ui_present validates a surface against catalog.json, stores it as a
+revisioned board under <HERMES_HOME>/plugin-data/hermes-a2ui/boards/ and returns the
+Markdown fallback every surface can read. a2ui_guide answers catalog questions.
 
 The model sends data (a JSON surface), never markup. Nothing here touches the network.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import pathlib
+import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 CATALOG = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))
 TOOLSET = "hermes-a2ui"
+
+
+def _sibling(name: str):
+    """Load a sibling module by path (the plugin dir is not guaranteed to be a package)."""
+    full = f"hermes_a2ui_{name}"
+    module = sys.modules.get(full)
+    if module is None:
+        spec = importlib.util.spec_from_file_location(full, HERE / f"{name}.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[full] = module
+        spec.loader.exec_module(module)
+    return module
 
 
 def _ok(payload: dict) -> str:
@@ -56,17 +70,32 @@ def a2ui_guide(args: dict | None = None, **_kw) -> str:
 
 
 def a2ui_present(args: dict | None = None, **_kw) -> str:
-    """Accept a surface and publish it. M1 adds validation, storage and Markdown."""
+    """Validate, store and render a surface; returns {ok,id,revision,markdown} or errors."""
     args = args or {}
     spec = args.get("spec")
     if not isinstance(spec, dict):
-        return _ok({"ok": False, "error": "spec must be a JSON object"})
+        return _ok({"ok": False, "errors": [{"path": "", "msg": "spec must be a JSON object"}]})
+
+    result = _sibling("validate").validate(spec)
+    if not result["ok"]:
+        return _ok({
+            "ok": False,
+            "errors": result["errors"][:12],
+            "errorCount": len(result["errors"]),
+            "warnings": result["warnings"],
+            "hint": "Fix the listed fields and call a2ui_present again; nothing was written.",
+        })
+
+    saved = _sibling("store").save(spec["surfaceId"], spec)
+    markdown = _sibling("to_markdown").render(spec)
     return _ok({
-        "ok": False,
-        "error": "not_implemented",
-        "milestone": "M1",
-        "note": "M0 skeleton: the surface was received but nothing was validated or stored yet.",
-        "received_components": len(spec.get("components") or []),
+        "ok": True,
+        "id": saved["id"],
+        "revision": saved["revision"],
+        "markdown": markdown,
+        "warnings": result["warnings"],
+        "next": (f'Desktop shows the board when the reply contains ::a2ui{{id="{saved["id"]}"}}; '
+                 "CLI/TUI/messaging already get the markdown above."),
     })
 
 

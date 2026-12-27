@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "cron-review",
+  "root": "root",
+  "components": [
+    {"id": "root", "component": "Column", "children": ["title", "jobs", "note"]},
+    {"id": "title", "component": "Text", "text": "定时任务体检（4 / 8 展示）", "variant": "h2"},
+    {"id": "jobs", "component": "Table",
+      "columns": [
+        {"key": "name", "label": "任务"},
+        {"key": "schedule", "label": "时间", "mono": true},
+        {"key": "state", "label": "状态"},
+        {"key": "last", "label": "上次结果", "align": "right"}
+      ],
+      "rows": [
+        ["每日新闻推送", "0 9 * * *", {"badge": "已暂停", "tone": "neutral"}, "—"],
+        ["用量激活", "0 9 * * *", {"badge": "正常", "tone": "ok"}, "completed"],
+        ["前沿模型地图", "30 9 * * *", {"badge": "正常", "tone": "ok"}, "completed"],
+        ["邮件监控轮询", "*/2 * * * *", {"badge": "正常", "tone": "ok"}, "suppressed"]
+      ],
+      "caption": "6 个投递到 push，2 个只写本地笔记"},
+    {"id": "note", "component": "Callout", "tone": "warn", "title": "一处需要处理",
+      "text": "ac7f9d991beb 已暂停；6dfe1ac882f5 上次投递失败，指向 weixin。"}
+  ]
+}

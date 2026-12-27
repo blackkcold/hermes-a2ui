@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "bad-columns",
+  "root": "t",
+  "components": [
+    {"id": "t", "component": "Table",
+      "columns": [
+        {"key": "c1", "label": "1"}, {"key": "c2", "label": "2"}, {"key": "c3", "label": "3"},
+        {"key": "c4", "label": "4"}, {"key": "c5", "label": "5"}, {"key": "c6", "label": "6"},
+        {"key": "c7", "label": "7"}, {"key": "c8", "label": "8"}, {"key": "c9", "label": "9"},
+        {"key": "c10", "label": "10"}, {"key": "c11", "label": "11"}, {"key": "c12", "label": "12"},
+        {"key": "c13", "label": "13"}
+      ],
+      "rows": []}
+  ]
+}

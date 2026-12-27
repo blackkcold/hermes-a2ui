@@ -43,7 +43,7 @@ capped at 3, nothing else on disk.
 | Stage | Deliverable | Acceptance |
 |---|---|---|
 | **M0** | repo, manifest, catalog, generated schema, CI, docs | `hermes plugins validate` passes; CI green |
-| M1 | gateway half: validation, store, Markdown fallback, both tools | 3 good surfaces pass, 6 bad ones rejected, Markdown golden matches |
+| **M1** | gateway half: validation, store, Markdown fallback, both tools | 3 good surfaces pass, 6 bad ones rejected, Markdown golden matches |
 | M2 | desktop half: 16-component renderer using host components | renders in Desktop; no overflow at 960/750 px in both themes |
 | M3 | in-place revision, missed-directive fallback, `a2ui_guide` | re-presenting an id replaces it; a missing directive is still shown |
 | M4 | README disclosure + catalog submission PR | catalog entry passes CI, installable via `hermes plugins install` |

@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "server-inspect",
+  "root": "root",
+  "components": [
+    {"id": "root", "component": "Column", "children": ["head", "stats", "disk", "todo"]},
+    {"id": "head", "component": "Text", "text": "主机体检 · 12-27", "variant": "h3"},
+    {"id": "stats", "component": "Row", "gap": "m", "children": ["s1", "s2", "s3"]},
+    {"id": "s1", "component": "Stat", "label": "磁盘 /", "value": "23", "unit": "G", "delta": "+1.2 G", "tone": "warn", "note": "余 15 G"},
+    {"id": "s2", "component": "Stat", "label": "负载 1m", "value": "0.42", "tone": "ok"},
+    {"id": "s3", "component": "Stat", "label": "uptime", "value": "41", "unit": "d"},
+    {"id": "disk", "component": "Bar", "label": "磁盘占用", "value": 23, "max": 40, "unit": "G", "display": "23 / 40 G", "tone": "warn"},
+    {"id": "todo", "component": "List", "ordered": true,
+      "items": ["清理 journald 余量", "检查 /var/log 轮转", "复核 sftpgo 日志上限"]}
+  ]
+}

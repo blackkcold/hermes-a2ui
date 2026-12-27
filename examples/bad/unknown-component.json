@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "bad-component",
+  "root": "x",
+  "components": [
+    {"id": "x", "component": "Chart", "data": [1, 2, 3]}
+  ]
+}

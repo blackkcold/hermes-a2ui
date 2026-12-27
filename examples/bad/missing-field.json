@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "bad-missing",
+  "root": "t",
+  "components": [
+    {"id": "t", "component": "Table",
+      "columns": [{"key": "name", "label": "名称"}]}
+  ]
+}

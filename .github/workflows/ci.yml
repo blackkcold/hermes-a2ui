@@ -31,5 +31,12 @@ jobs:
           assert one["ok"] and "columns" in one["fields"], one
           bad = json.loads(mod.a2ui_guide({"component": "Nope"}))
           assert bad["ok"] is False, bad
+          import os, tempfile
+          os.environ["HERMES_HOME"] = tempfile.mkdtemp()
+          spec = json.loads(pathlib.Path("examples/good/trend-check.json").read_text())
+          out = json.loads(mod.a2ui_present({"spec": spec}))
+          assert out["ok"] and out["revision"] == 1, out
+          assert "▁" in out["markdown"], out["markdown"]
           print("guide ok:", len(listed["components"]), "components")
+          print("present ok:", out["id"], "rev", out["revision"])
           PY
