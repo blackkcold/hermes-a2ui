@@ -45,7 +45,10 @@ capped at 3, nothing else on disk.
   untrusted `attrs`, validates the id against `^[a-z0-9][a-z0-9_-]{0,48}$`, then fetches
   `ctx.rest('/boards/<id>')`.
 - `dashboard/manifest.json` + `dashboard/plugin_api.py` — the gateway route behind `ctx.rest`
-  (`/api/plugins/hermes-a2ui/boards/<id>`), read-only and slug-checked (404 otherwise).
+  (`/api/plugins/hermes-a2ui/boards/<id>`), read-only and slug-checked (404 otherwise). It sits
+  behind the dashboard sign-in gate, so an SSH-attached Desktop (no dashboard cookie) uses the
+  gateway socket instead: `__init__.py` registers `ctx.register_rpc("board", …)` →
+  `plugin.hermes-a2ui.board`; `desktop/plugin.js` asks RPC first and falls back to `ctx.rest`.
 - Styling uses only host tokens (`--ui-text-*`, `--ui-stroke-*`, `--ui-bg-*`, `--ui-accent`,
   `--ui-green/red/blue/status-warning`) — no literal colors, so every skin and light/dark theme
   follows automatically.

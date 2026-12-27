@@ -11,11 +11,13 @@ from __future__ import annotations
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 CATALOG = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))
 TOOLSET = "hermes-a2ui"
+_BOARD_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,48}$")
 
 
 def _sibling(name: str):
@@ -32,6 +34,22 @@ def _sibling(name: str):
 
 def _ok(payload: dict) -> str:
     return json.dumps(payload, ensure_ascii=False)
+
+
+def _board_rpc(params: dict | None = None, *, session_id: str | None = None, **_kw) -> dict:
+    """Gateway RPC `plugin.hermes-a2ui.board` — the desktop half's read path.
+
+    The REST twin (/api/plugins/hermes-a2ui/boards/<id>) sits behind the dashboard sign-in
+    gate, which a Desktop connected over SSH does not satisfy; the gateway socket is already
+    authenticated for the chat, so the renderer asks here first.
+    """
+    board_id = str((params or {}).get("id") or "")
+    if not _BOARD_ID.fullmatch(board_id):
+        raise ValueError(f"invalid board id: {board_id!r}")
+    record = _sibling("store").load(board_id)
+    if record is None:
+        raise LookupError(f"unknown board: {board_id}")
+    return record
 
 
 def a2ui_guide(args: dict | None = None, **_kw) -> str:
@@ -157,3 +175,6 @@ def register(ctx) -> None:
         description="A2UI component reference",
         emoji="📐",
     )
+    register_rpc = getattr(ctx, "register_rpc", None)
+    if callable(register_rpc):
+        register_rpc("board", _board_rpc)

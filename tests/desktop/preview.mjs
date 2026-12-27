@@ -19,7 +19,7 @@ fs.writeFileSync(
   path.join(tmp, 'node_modules/@hermes/plugin-sdk/package.json'),
   JSON.stringify({ name: '@hermes/plugin-sdk', type: 'module', main: 'index.js' })
 )
-fs.writeFileSync(path.join(tmp, 'node_modules/@hermes/plugin-sdk/index.js'), "export const TRANSCRIPT_DIRECTIVE_AREA = 'transcript.directives'\n")
+fs.writeFileSync(path.join(tmp, 'node_modules/@hermes/plugin-sdk/index.js'), "export const TRANSCRIPT_DIRECTIVE_AREA = 'transcript.directives'\nexport const host = { request: async () => { throw new Error('no gateway in preview') } }\n")
 for (const dep of ['react', 'react-dom', 'scheduler']) {
   fs.symlinkSync(path.join(repo, 'node_modules', dep), path.join(tmp, 'node_modules', dep), 'dir')
 }

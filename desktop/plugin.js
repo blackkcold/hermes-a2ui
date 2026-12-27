@@ -6,7 +6,7 @@
 //
 // Look: Apple HIG / Material 3 inspired — one hairline-bordered surface, grouped cards,
 // segmented tabs, tabular numerals, soft tonal fills, a 4/8/12/16 spacing rhythm.
-import { TRANSCRIPT_DIRECTIVE_AREA } from '@hermes/plugin-sdk'
+import { TRANSCRIPT_DIRECTIVE_AREA, host } from '@hermes/plugin-sdk'
 import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -732,11 +732,21 @@ export function BoardView({ record }) {
   return h('div', { className: 'a2-surface' }, h('style', null, CSS), body || h('div', { className: 'a2-muted' }, 'empty board'))
 }
 
+// Boards come from the gateway half. The gateway socket (host.request) is authenticated on
+// every connection kind — an SSH-attached Desktop gets no dashboard cookie, so the REST twin
+// (/api/plugins/hermes-a2ui/boards/<id>) stays only as the fallback.
+function loadBoard(id) {
+  const rpc = host && typeof host.request === 'function'
+    ? host.request('plugin.hermes-a2ui.board', { id })
+    : Promise.reject(new Error('no gateway socket'))
+  return rpc.catch(() => api(`/boards/${encodeURIComponent(id)}`))
+}
+
 function Board({ id }) {
   const [state, setState] = useState({ status: 'loading' })
   useEffect(() => {
     let live = true
-    api(`/boards/${encodeURIComponent(id)}`)
+    loadBoard(id)
       .then((record) => {
         if (live) setState({ status: 'ok', record })
       })

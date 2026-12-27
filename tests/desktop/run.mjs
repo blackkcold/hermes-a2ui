@@ -20,7 +20,7 @@ fs.writeFileSync(
 )
 fs.writeFileSync(
   path.join(tmp, 'node_modules/@hermes/plugin-sdk/index.js'),
-  "export const TRANSCRIPT_DIRECTIVE_AREA = 'transcript.directives'\n"
+  "export const TRANSCRIPT_DIRECTIVE_AREA = 'transcript.directives'\nexport const host = { request: async () => { throw new Error('no gateway in test') } }\n"
 )
 for (const dep of ['react', 'react-dom', 'scheduler']) {
   fs.symlinkSync(path.join(repo, 'node_modules', dep), path.join(tmp, 'node_modules', dep), 'dir')
