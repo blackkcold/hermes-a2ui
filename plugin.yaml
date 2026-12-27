@@ -1,0 +1,14 @@
+name: hermes-a2ui
+version: 0.1.0
+description: >
+  Lightweight A2UI (Agent-to-User Interface) rendering for Hermes Desktop and the Webapp.
+  The agent sends a JSON surface; this plugin validates it against a small closed catalog and
+  draws read-only blocks with the app's own components. Other surfaces get Markdown instead.
+  No network, no cron, no telemetry, no core patches.
+author: blackkcold
+requires_hermes: ">=1.1.0"
+provides_tools:
+  - a2ui_present
+  - a2ui_guide
+provides_hooks: []
+requires_env: []

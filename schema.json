@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hermes-a2ui/1 surface",
+  "type": "object",
+  "required": [
+    "version",
+    "catalogId",
+    "surfaceId",
+    "root",
+    "components"
+  ],
+  "properties": {
+    "version": {
+      "const": "1.0"
+    },
+    "catalogId": {
+      "const": "hermes-a2ui/1"
+    },
+    "surfaceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Text"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 1200
+              },
+              "variant": {
+                "enum": [
+                  "h1",
+                  "h2",
+                  "h3",
+                  "body",
+                  "caption",
+                  "mono"
+                ]
+              },
+              "tone": {
+                "enum": [
+                  "muted",
+                  "accent",
+                  "ok",
+                  "warn",
+                  "danger"
+                ]
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "children"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Column"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 24
+              },
+              "gap": {
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ]
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "children"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Row"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 24
+              },
+              "gap": {
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ]
+              },
+              "wrap": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "children"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Card"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "subtitle": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 24
+              },
+              "tone": {
+                "enum": [
+                  "default",
+                  "accent"
+                ]
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Divider"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "tabs"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Tabs"
+              },
+              "tabs": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "children"
+                  ],
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 24
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "items"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "List"
+              },
+              "items": {
+                "type": "array",
+                "maxItems": 40,
+                "items": {
+                  "type": [
+                    "string",
+                    "object"
+                  ]
+                }
+              },
+              "ordered": {
+                "type": "boolean"
+              },
+              "dense": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Badge"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "tone": {
+                "enum": [
+                  "neutral",
+                  "ok",
+                  "warn",
+                  "danger",
+                  "accent",
+                  "info"
+                ]
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "label",
+              "value"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Stat"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 4
+              },
+              "delta": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "tone": {
+                "enum": [
+                  "muted",
+                  "ok",
+                  "warn",
+                  "danger"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 32
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "columns",
+              "rows"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Table"
+              },
+              "columns": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 24
+                    },
+                    "align": {
+                      "enum": [
+                        "start",
+                        "center",
+                        "right"
+                      ]
+                    },
+                    "width": {
+                      "enum": [
+                        "narrow",
+                        "wide"
+                      ]
+                    },
+                    "mono": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 500,
+                "items": {
+                  "type": [
+                    "array",
+                    "object"
+                  ]
+                }
+              },
+              "caption": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "dense": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Callout"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "tone": {
+                "enum": [
+                  "info",
+                  "warn",
+                  "danger",
+                  "ok"
+                ]
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "value"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "component": {
+                "const": "Bar"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "value": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 4
+              },
+              "display": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "tone": {
+                "enum": [
+                  "accent",
+                  "ok",
+                  "warn",
+                  "danger"
+                ]
+              },
+              "showValue": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "components": {
+      "enum": [
+        "Badge",
+        "Bar",
+        "Callout",
+        "Card",
+        "Column",
+        "Divider",
+        "List",
+        "Row",
+        "Stat",
+        "Table",
+        "Tabs",
+        "Text"
+      ]
+    }
+  }
+}

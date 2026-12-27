@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q .
+      - name: Catalog -> schema is in sync
+        run: python tools/gen_schema.py --check
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+      - name: Tool handlers smoke
+        run: |
+          python - <<'PY'
+          import json, importlib.util, pathlib
+          spec = importlib.util.spec_from_file_location("hermes_a2ui", pathlib.Path("__init__.py"))
+          mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+          listed = json.loads(mod.a2ui_guide({}))
+          assert listed["catalogId"] == "hermes-a2ui/1", listed
+          one = json.loads(mod.a2ui_guide({"component": "Table"}))
+          assert one["ok"] and "columns" in one["fields"], one
+          bad = json.loads(mod.a2ui_guide({"component": "Nope"}))
+          assert bad["ok"] is False, bad
+          print("guide ok:", len(listed["components"]), "components")
+          PY

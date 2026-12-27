@@ -1,0 +1,280 @@
+{
+  "catalogId": "hermes-a2ui/1",
+  "protocol": "A2UI 1.0 subset — create-only surface: no actions, no data bindings, no functions",
+  "milestone": "M0 skeleton (component set grows with M1 research)",
+  "limits": {
+    "maxComponents": 60,
+    "maxDepth": 32,
+    "maxChildren": 24,
+    "maxBoardBytes": 65536,
+    "keepRevisions": 3
+  },
+  "components": {
+    "Text": {
+      "required": [
+        "text"
+      ],
+      "fields": {
+        "text": {
+          "type": "string",
+          "maxChars": 1200
+        },
+        "variant": {
+          "enum": [
+            "h1",
+            "h2",
+            "h3",
+            "body",
+            "caption",
+            "mono"
+          ]
+        },
+        "tone": {
+          "enum": [
+            "muted",
+            "accent",
+            "ok",
+            "warn",
+            "danger"
+          ]
+        }
+      }
+    },
+    "Column": {
+      "required": [
+        "children"
+      ],
+      "fields": {
+        "children": {
+          "type": "ids"
+        },
+        "gap": {
+          "enum": [
+            "s",
+            "m",
+            "l"
+          ]
+        }
+      }
+    },
+    "Row": {
+      "required": [
+        "children"
+      ],
+      "fields": {
+        "children": {
+          "type": "ids"
+        },
+        "gap": {
+          "enum": [
+            "s",
+            "m",
+            "l"
+          ]
+        },
+        "wrap": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Card": {
+      "required": [
+        "children"
+      ],
+      "fields": {
+        "title": {
+          "type": "string",
+          "maxChars": 40
+        },
+        "subtitle": {
+          "type": "string",
+          "maxChars": 40
+        },
+        "children": {
+          "type": "ids"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "accent"
+          ]
+        }
+      }
+    },
+    "Divider": {
+      "fields": {
+        "label": {
+          "type": "string",
+          "maxChars": 40
+        }
+      }
+    },
+    "Tabs": {
+      "required": [
+        "tabs"
+      ],
+      "fields": {
+        "tabs": {
+          "type": "tabs",
+          "maxItems": 5
+        }
+      }
+    },
+    "List": {
+      "required": [
+        "items"
+      ],
+      "fields": {
+        "items": {
+          "type": "items",
+          "maxItems": 40
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "dense": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Badge": {
+      "required": [
+        "text"
+      ],
+      "fields": {
+        "text": {
+          "type": "string",
+          "maxChars": 24
+        },
+        "tone": {
+          "enum": [
+            "neutral",
+            "ok",
+            "warn",
+            "danger",
+            "accent",
+            "info"
+          ]
+        }
+      }
+    },
+    "Stat": {
+      "required": [
+        "label",
+        "value"
+      ],
+      "fields": {
+        "label": {
+          "type": "string",
+          "maxChars": 32
+        },
+        "value": {
+          "type": "string",
+          "maxChars": 12
+        },
+        "unit": {
+          "type": "string",
+          "maxChars": 4
+        },
+        "delta": {
+          "type": "string",
+          "maxChars": 12
+        },
+        "tone": {
+          "enum": [
+            "muted",
+            "ok",
+            "warn",
+            "danger"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxChars": 32
+        }
+      }
+    },
+    "Table": {
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "fields": {
+        "columns": {
+          "type": "columns",
+          "maxItems": 12
+        },
+        "rows": {
+          "type": "rows",
+          "maxItems": 500
+        },
+        "caption": {
+          "type": "string",
+          "maxChars": 60
+        },
+        "dense": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Callout": {
+      "required": [
+        "text"
+      ],
+      "fields": {
+        "title": {
+          "type": "string",
+          "maxChars": 40
+        },
+        "text": {
+          "type": "string",
+          "maxChars": 400
+        },
+        "tone": {
+          "enum": [
+            "info",
+            "warn",
+            "danger",
+            "ok"
+          ]
+        }
+      }
+    },
+    "Bar": {
+      "required": [
+        "value"
+      ],
+      "fields": {
+        "label": {
+          "type": "string",
+          "maxChars": 40
+        },
+        "value": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "maxChars": 4
+        },
+        "display": {
+          "type": "string",
+          "maxChars": 12
+        },
+        "tone": {
+          "enum": [
+            "accent",
+            "ok",
+            "warn",
+            "danger"
+          ]
+        },
+        "showValue": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
