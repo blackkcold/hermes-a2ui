@@ -2,15 +2,17 @@
 //
 // Registers the `::a2ui{id="…"}` transcript directive. A board lives in the gateway half
 // (plugin-data/hermes-a2ui/boards/<id>.json) and is fetched with ctx.rest; this file only
-// draws it with the app's own tokens and components. No HTML, no network beyond ctx.rest,
-// no hardcoded colors.
+// draws it with the app's own tokens. No HTML, no network beyond ctx.rest, no literal colors.
+//
+// Look: Apple HIG / Material 3 inspired — one hairline-bordered surface, grouped cards,
+// segmented tabs, tabular numerals, soft tonal fills, a 4/8/12/16 spacing rhythm.
 import { TRANSCRIPT_DIRECTIVE_AREA } from '@hermes/plugin-sdk'
 import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,48}$/
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
-const SERIES = ['accent', 'info', 'ok', 'warn']
+const SERIES = ['accent', 'purple', 'cyan', 'orange']
 
 let api = null // ctx.rest, bound in register(ctx)
 
@@ -22,82 +24,126 @@ const hue = {
   danger: 'var(--ui-red)',
   info: 'var(--ui-blue)',
   accent: 'var(--ui-accent)',
+  blue: 'var(--ui-blue)',
+  purple: 'var(--ui-purple)',
+  cyan: 'var(--ui-cyan)',
+  orange: 'var(--ui-orange)',
+  yellow: 'var(--ui-yellow)',
   neutral: 'var(--ui-text-tertiary)',
   muted: 'var(--ui-text-tertiary)',
   default: 'var(--ui-text-tertiary)',
 }
 
-const tint = (tone) => `color-mix(in srgb, ${hue[tone] || hue.neutral} 12%, transparent)`
+const tint = (tone, pct) => `color-mix(in srgb, ${hue[tone] || hue.neutral} ${pct}%, transparent)`
+const toneColor = (tone, fallback = 'accent') => hue[tone] || hue[fallback]
 
-const S = {
-  surface: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
-    border: '1px solid var(--ui-stroke-tertiary)',
-    borderRadius: 10,
-    padding: '12px 14px',
-    background: 'var(--ui-bg-card)',
-    fontSize: 13.5,
-    color: 'var(--ui-text-primary)',
-    minWidth: 0,
-    maxWidth: '100%',
-    boxSizing: 'border-box',
-  },
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    border: '1px solid var(--ui-stroke-tertiary)',
-    borderRadius: 8,
-    padding: '10px 12px',
-    background: 'var(--ui-bg-secondary)',
-    minWidth: 0,
-  },
-  cardTitle: { fontSize: 12.5, fontWeight: 600, color: 'var(--ui-text-primary)' },
-  badge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    borderRadius: 999,
-    padding: '1px 8px',
-    fontSize: 11.5,
-    fontWeight: 500,
-    lineHeight: 1.5,
-    whiteSpace: 'nowrap',
-  },
-  stat: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 },
-  state: { fontSize: 12, color: 'var(--ui-text-tertiary)', fontStyle: 'italic' },
-  th: {
-    fontSize: 11.5,
-    fontWeight: 500,
-    color: 'var(--ui-text-tertiary)',
-    textAlign: 'left',
-    padding: '4px 8px',
-    borderBottom: '1px solid var(--ui-stroke-secondary)',
-  },
-  td: {
-    borderBottom: '1px solid var(--ui-stroke-quaternary)',
-    verticalAlign: 'top',
-  },
-  label: {
-    fontSize: 12,
-    color: 'var(--ui-text-secondary)',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  tab: {
-    border: 'none',
-    background: 'transparent',
-    color: 'var(--ui-text-tertiary)',
-    font: 'inherit',
-    fontSize: 12.5,
-    padding: '3px 8px',
-    borderRadius: 6,
-    cursor: 'pointer',
-  },
-  tabOn: { background: 'var(--ui-bg-tertiary)', color: 'var(--ui-text-primary)', fontWeight: 600 },
-}
+/* ---------- stylesheet ---------- */
+
+const CSS = `
+.a2-surface{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;border:1px solid var(--ui-stroke-tertiary);background:color-mix(in srgb,var(--ui-text-primary) 3%,transparent);box-shadow:0 1px 2px color-mix(in srgb,var(--ui-text-primary) 6%,transparent);color:var(--ui-text-primary);font-size:13.5px;line-height:1.5;letter-spacing:0.003em;min-width:0;max-width:100%;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+.a2-surface *{box-sizing:border-box}
+.a2-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.a2-h1{font-size:20px;font-weight:600;letter-spacing:-0.015em;line-height:1.3}
+.a2-h2{font-size:16px;font-weight:600;letter-spacing:-0.01em;line-height:1.35}
+.a2-h3{font-size:14px;font-weight:600;letter-spacing:-0.005em}
+.a2-caption{font-size:12px;color:var(--ui-text-tertiary)}
+.a2-mono{font-family:${MONO};font-size:12.5px}
+.a2-muted{font-size:12px;color:var(--ui-text-tertiary);font-style:italic}
+.a2-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.a2-col-s{gap:6px}
+.a2-col-l{gap:16px}
+.a2-row{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.a2-row-wrap{flex-wrap:wrap}
+.a2-cell{flex:1 1 0;min-width:0}
+.a2-cell-fixed{flex:0 0 auto;min-width:0}
+.a2-card{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ui-text-primary) 4.5%,transparent);border:1px solid var(--ui-stroke-quaternary);min-width:0}
+.a2-card-head{display:flex;align-items:baseline}
+.a2-card-title{font-size:13px;font-weight:600}
+.a2-card-sub{font-size:12px;color:var(--ui-text-tertiary);margin-left:8px}
+.a2-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:500;line-height:1.55;white-space:nowrap;letter-spacing:0.01em}
+.a2-stat{display:flex;flex-direction:column;gap:1px;min-width:0}
+.a2-stat-label{font-size:12px;color:var(--ui-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-stat-row{display:flex;align-items:baseline;min-width:0}
+.a2-stat-value{font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.a2-stat-unit{font-size:12px;color:var(--ui-text-secondary);margin-left:3px}
+.a2-stat-delta{font-size:12px;font-weight:500;color:var(--ui-text-secondary);margin-left:6px}
+.a2-stat-note{font-size:11.5px;color:var(--ui-text-quaternary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-divider{display:flex;align-items:center;gap:10px;margin:2px 0}
+.a2-divider-label{font-size:11.5px;color:var(--ui-text-quaternary);letter-spacing:0.02em;white-space:nowrap}
+.a2-divider-line{flex:1;height:1px;background:var(--ui-stroke-tertiary)}
+.a2-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-primary) 6%,transparent);align-self:flex-start;max-width:100%;overflow-x:auto}
+.a2-seg-btn{border:none;background:transparent;font:inherit;font-size:12.5px;font-weight:500;color:var(--ui-text-tertiary);padding:4px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease}
+.a2-seg-btn:hover{color:var(--ui-text-primary)}
+.a2-seg-btn.is-on{background:var(--ui-bg-elevated,var(--ui-bg-card));color:var(--ui-text-primary);box-shadow:0 1px 2px color-mix(in srgb,var(--ui-text-primary) 12%,transparent)}
+.a2-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.a2-list.is-dense{gap:3px;font-size:13px}
+.a2-list li{overflow-wrap:anywhere}
+.a2-list li::marker{color:var(--ui-text-quaternary)}
+.a2-table-wrap{overflow-x:auto;min-width:0}
+.a2-table-caption{font-size:11.5px;color:var(--ui-text-tertiary);margin-bottom:6px}
+.a2-table{border-collapse:collapse;width:100%;font-size:13px}
+.a2-table th{font-size:11.5px;font-weight:500;color:var(--ui-text-tertiary);text-align:left;padding:0 8px 7px;border-bottom:1px solid var(--ui-stroke-secondary);white-space:nowrap;letter-spacing:0.02em}
+.a2-table td{padding:8px;border-bottom:1px solid var(--ui-stroke-quaternary);vertical-align:top;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.a2-table tbody tr:last-child td{border-bottom:none}
+.a2-table tbody tr:hover td{background:color-mix(in srgb,var(--ui-text-primary) 3%,transparent)}
+.a2-table.is-dense td{padding:5px 8px;font-size:12.5px}
+.a2-table td.is-wide{white-space:normal;max-width:360px}
+.a2-num{text-align:right;font-variant-numeric:tabular-nums}
+.a2-center{text-align:center}
+.a2-best{font-weight:600;color:var(--ui-accent)}
+.a2-callout{display:flex;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid color-mix(in srgb,var(--tone) 18%,transparent);background:color-mix(in srgb,var(--tone) 8%,transparent);min-width:0}
+.a2-callout-icon{width:16px;height:16px;flex:0 0 16px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1;color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent);margin-top:1px}
+.a2-callout-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.a2-callout-title{font-size:13px;font-weight:600;color:var(--tone)}
+.a2-callout-text{font-size:13px;color:var(--ui-text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.a2-bar{display:flex;align-items:center;gap:12px;min-width:0}
+.a2-bar-label{width:110px;flex:0 0 110px;font-size:12.5px;color:var(--ui-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-bar-track{flex:1;min-width:40px;height:6px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-primary) 7%,transparent);overflow:hidden}
+.a2-bar-fill{height:100%;border-radius:999px;background:var(--tone)}
+.a2-bar-value{width:76px;flex:0 0 76px;text-align:right;font-size:12px;color:var(--ui-text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-fig{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.a2-chart{width:100%;display:block;overflow:visible}
+.a2-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--ui-text-secondary)}
+.a2-legend-item{display:inline-flex;align-items:center;gap:5px}
+.a2-legend-dot{width:7px;height:7px;border-radius:999px;background:var(--tone)}
+.a2-axis{font-size:11px;color:var(--ui-text-quaternary);font-variant-numeric:tabular-nums}
+.a2-bs{display:flex;flex-direction:column;gap:7px;min-width:0}
+.a2-bs-row{display:flex;align-items:center;gap:10px;min-width:0}
+.a2-bs-label{width:110px;flex:0 0 110px;font-size:12.5px;color:var(--ui-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-bs-track{flex:1;min-width:40px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-primary) 7%,transparent);display:flex;overflow:hidden;gap:2px}
+.a2-bs-seg{height:100%}
+.a2-bs-val{width:84px;flex:0 0 84px;text-align:right;font-size:12px;color:var(--ui-text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-tl{display:flex;flex-direction:column;min-width:0}
+.a2-tl-item{display:flex;gap:12px;min-width:0}
+.a2-tl-when{width:76px;flex:0 0 76px;text-align:right;font-family:${MONO};font-size:11.5px;color:var(--ui-text-tertiary);padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-tl-rail{width:12px;flex:0 0 12px;display:flex;flex-direction:column;align-items:center}
+.a2-tl-dot{width:8px;height:8px;border-radius:999px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent)}
+.a2-tl-span{width:8px;height:8px;border-radius:2.5px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent)}
+.a2-tl-line{flex:1;width:1px;background:var(--ui-stroke-tertiary);margin:4px 0}
+.a2-tl-body{flex:1;min-width:0;padding-bottom:14px}
+.a2-tl-label{font-size:13.5px;overflow-wrap:anywhere}
+.a2-tl-note{font-size:12px;color:var(--ui-text-tertiary)}
+.a2-steps{display:flex;flex-direction:column;min-width:0}
+.a2-step{display:flex;gap:10px;min-width:0}
+.a2-step-rail{width:20px;flex:0 0 20px;display:flex;flex-direction:column;align-items:center}
+.a2-step-dot{width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone)}
+.a2-step-line{flex:1;width:1px;background:var(--ui-stroke-tertiary);margin:3px 0}
+.a2-step-body{padding-bottom:12px;min-width:0;flex:1}
+.a2-step-title{font-size:13.5px;overflow-wrap:anywhere}
+.a2-step-note{font-size:12px;color:var(--ui-text-tertiary)}
+.a2-graph{display:flex;flex-direction:column;gap:14px;min-width:0}
+.a2-graph-layer{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-width:0}
+.a2-node{display:flex;flex-direction:column;gap:1px;padding:7px 12px;border-radius:10px;border:1px solid var(--ui-stroke-secondary);background:color-mix(in srgb,var(--ui-text-primary) 4%,transparent);font-size:13px;max-width:220px;min-width:0}
+.a2-node-label{font-weight:500;overflow-wrap:anywhere}
+.a2-node-sub{font-size:11.5px;color:var(--ui-text-tertiary)}
+.a2-node.is-decision{border-radius:4px;border-color:color-mix(in srgb,var(--ui-accent) 40%,transparent)}
+.a2-node.is-terminal{border-radius:999px}
+.a2-node.is-store{border-radius:8px;border-style:dashed}
+.a2-edges{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:11.5px;color:var(--ui-text-tertiary)}
+.a2-edge{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.a2-edge-arrow{color:var(--ui-text-quaternary)}
+.a2-edge.is-blocked{color:var(--ui-red)}
+`
 
 /* ---------- helpers ---------- */
 
@@ -110,9 +156,8 @@ const h = (type, props, ...children) => {
 }
 
 const str = (v) => (v == null ? '' : String(v))
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
-const GAP = { s: 6, m: 10, l: 14 }
+const GAP_CLASS = { s: ' a2-col-s', m: '', l: ' a2-col-l' }
 
 function node(cid, byId, depth) {
   const c = byId.get(cid)
@@ -136,75 +181,46 @@ const R = {}
 
 R.Text = (c) => {
   const variant = c.variant || 'body'
-  const sizes = { h1: 17, h2: 15.5, h3: 14, body: 13.5, caption: 12, mono: 12.5 }
-  const heading = variant === 'h1' || variant === 'h2' || variant === 'h3'
-  return h(
-    'div',
-    {
-      style: {
-        fontSize: sizes[variant] || 13.5,
-        fontWeight: heading ? 600 : 400,
-        color: c.tone ? hue[c.tone] : variant === 'caption' ? 'var(--ui-text-tertiary)' : 'var(--ui-text-primary)',
-        fontFamily: variant === 'mono' ? MONO : undefined,
-        lineHeight: 1.5,
-        overflowWrap: 'anywhere',
-        whiteSpace: 'pre-wrap',
-      },
-    },
-    str(c.text)
-  )
+  const cls = { h1: 'a2-h1', h2: 'a2-h2', h3: 'a2-h3', caption: 'a2-caption', mono: 'a2-mono' }[variant] || ''
+  return h('div', { className: 'a2-text' + (cls ? ' ' + cls : ''), style: c.tone ? { color: hue[c.tone] } : undefined }, str(c.text))
 }
 
 R.Column = (c, byId, depth) =>
-  h('div', { style: { display: 'flex', flexDirection: 'column', gap: GAP[c.gap] || 10 } }, kids(c.children, byId, depth))
+  h('div', { className: 'a2-col' + (GAP_CLASS[c.gap] ?? '') }, kids(c.children, byId, depth))
 
 R.Row = (c, byId, depth) =>
   h(
     'div',
-    {
-      style: {
-        display: 'flex',
-        gap: GAP[c.gap] || 10,
-        alignItems: 'flex-start',
-        flexWrap: c.wrap ? 'wrap' : 'nowrap',
-        minWidth: 0,
-      },
-    },
+    { className: 'a2-row' + (c.wrap ? ' a2-row-wrap' : '') },
     (c.children || []).map((cid) => {
       const el = node(cid, byId, depth + 1)
       if (!el) return null
       const grow = (byId.get(cid)?.component || '') !== 'Badge'
-      return h(
-        'div',
-        { key: cid, style: { flex: grow ? (c.wrap ? '1 1 120px' : '1 1 0') : '0 0 auto', minWidth: 0 } },
-        jsx(el.type, { ...el.props })
-      )
+      return h('div', { key: cid, className: grow ? 'a2-cell' : 'a2-cell-fixed' }, jsx(el.type, { ...el.props }))
     })
   )
 
 R.Card = (c, byId, depth) =>
   h(
     'section',
-    { style: S.card },
+    { className: 'a2-card' },
     c.title || c.subtitle
       ? h(
           'div',
-          { style: S.cardTitle },
-          str(c.title),
-          c.subtitle
-            ? h('span', { style: { fontWeight: 400, marginLeft: 8, fontSize: 12, color: 'var(--ui-text-tertiary)' } }, str(c.subtitle))
-            : null
+          { className: 'a2-card-head' },
+          c.title ? h('span', { className: 'a2-card-title' }, str(c.title)) : null,
+          c.subtitle ? h('span', { className: 'a2-card-sub' }, str(c.subtitle)) : null
         )
       : null,
-    h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, kids(c.children, byId, depth))
+    h('div', { className: 'a2-col' }, kids(c.children, byId, depth))
   )
 
 R.Divider = (c) =>
   h(
     'div',
-    { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '2px 0' } },
-    c.label ? h('span', { style: { fontSize: 11.5, color: 'var(--ui-text-quaternary)' } }, str(c.label)) : null,
-    h('div', { style: { flex: 1, height: 1, background: 'var(--ui-stroke-tertiary)' } })
+    { className: 'a2-divider' },
+    c.label ? h('span', { className: 'a2-divider-label' }, str(c.label)) : null,
+    h('span', { className: 'a2-divider-line' })
   )
 
 function TabsView({ c, byId, depth }) {
@@ -214,19 +230,26 @@ function TabsView({ c, byId, depth }) {
   const current = tabs[index] || {}
   return h(
     'div',
-    { style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
+    { className: 'a2-col' },
     h(
       'div',
-      { style: { display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid var(--ui-stroke-tertiary)', paddingBottom: 6 } },
+      { className: 'a2-seg', role: 'tablist' },
       tabs.map((tab, i) =>
         h(
           'button',
-          { key: 'tab' + i, type: 'button', onClick: () => setActive(i), style: { ...S.tab, ...(i === index ? S.tabOn : {}) } },
+          {
+            key: 'tab' + i,
+            type: 'button',
+            role: 'tab',
+            'aria-selected': i === index,
+            className: 'a2-seg-btn' + (i === index ? ' is-on' : ''),
+            onClick: () => setActive(i),
+          },
           str(tab.title || 'Tab ' + (i + 1))
         )
       )
     ),
-    h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, kids(current.children, byId, depth))
+    h('div', { className: 'a2-col' }, kids(current.children, byId, depth))
   )
 }
 
@@ -238,54 +261,28 @@ R.List = (c) =>
   h(
     'ul',
     {
-      style: {
-        margin: 0,
-        paddingLeft: c.ordered ? 18 : 16,
-        listStyle: c.ordered ? 'decimal' : 'disc',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: c.dense ? 3 : 6,
-        fontSize: 13,
-        lineHeight: 1.5,
-      },
+      className: 'a2-list' + (c.dense ? ' is-dense' : ''),
+      style: { listStyle: c.ordered ? 'decimal' : 'disc' },
     },
-    (c.items || []).map((item, i) => h('li', { key: i, style: { overflowWrap: 'anywhere' } }, itemText(item)))
+    (c.items || []).map((item, i) => h('li', { key: i }, itemText(item)))
   )
 
 R.Badge = (c) =>
-  h(
-    'span',
-    { style: { ...S.badge, color: hue[c.tone] || hue.neutral, background: tint(c.tone) } },
-    str(c.text)
-  )
+  h('span', { className: 'a2-badge', style: { color: hue[c.tone] || hue.neutral, background: tint(c.tone, 12) } }, str(c.text))
 
 R.Stat = (c) =>
   h(
     'div',
-    { style: S.stat },
-    h('div', { style: { ...S.label, fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(c.label)),
+    { className: 'a2-stat' },
+    h('div', { className: 'a2-stat-label' }, str(c.label)),
     h(
       'div',
-      { style: { display: 'flex', alignItems: 'baseline', gap: 4, minWidth: 0 } },
-      h(
-        'span',
-        {
-          style: {
-            fontSize: 20,
-            fontWeight: 600,
-            lineHeight: 1.2,
-            fontVariantNumeric: 'tabular-nums',
-            color: c.tone ? hue[c.tone] : 'var(--ui-text-primary)',
-          },
-        },
-        str(c.value)
-      ),
-      c.unit ? h('span', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(c.unit)) : null,
-      c.delta ? h('span', { style: { fontSize: 11.5, color: 'var(--ui-text-secondary)' } }, str(c.delta)) : null
+      { className: 'a2-stat-row' },
+      h('span', { className: 'a2-stat-value', style: c.tone ? { color: hue[c.tone] } : undefined }, str(c.value)),
+      c.unit ? h('span', { className: 'a2-stat-unit' }, str(c.unit)) : null,
+      c.delta ? h('span', { className: 'a2-stat-delta' }, str(c.delta)) : null
     ),
-    c.note
-      ? h('div', { style: { fontSize: 11, color: 'var(--ui-text-quaternary)', ...S.label } }, str(c.note))
-      : null
+    c.note ? h('div', { className: 'a2-stat-note' }, str(c.note)) : null
   )
 
 const cellText = (cell) => {
@@ -323,19 +320,18 @@ function bestCells(cols, rows) {
 R.Table = (c) => {
   const cols = c.columns || []
   const rows = c.rows || []
-  const pad = c.dense ? '4px 6px' : '6px 8px'
-  const alignOf = (col) => (col.align === 'right' ? 'right' : col.align === 'center' ? 'center' : 'left')
+  const alignCls = (col) => (col.align === 'right' ? ' a2-num' : col.align === 'center' ? ' a2-center' : '')
   const best = bestCells(cols, rows)
   return h(
     'div',
-    { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
-    c.caption ? h('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(c.caption)) : null,
+    { className: 'a2-col', style: { gap: 0 } },
+    c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
     h(
       'div',
-      { style: { overflowX: 'auto', minWidth: 0 } },
+      { className: 'a2-table-wrap' },
       h(
         'table',
-        { style: { borderCollapse: 'collapse', width: '100%', fontSize: c.dense ? 12.5 : 13 } },
+        { className: 'a2-table' + (c.dense ? ' is-dense' : '') },
         h(
           'thead',
           null,
@@ -345,7 +341,7 @@ R.Table = (c) => {
             cols.map((col, ci) =>
               h(
                 'th',
-                { key: 'h' + ci, style: { ...S.th, textAlign: alignOf(col), fontFamily: col.mono ? MONO : undefined, whiteSpace: 'nowrap' } },
+                { key: 'h' + ci, className: alignCls(col).trim(), style: col.mono ? { fontFamily: MONO } : undefined },
                 str(col.label || col.key)
               )
             )
@@ -362,23 +358,18 @@ R.Table = (c) => {
               cols.map((col, ci) => {
                 const cell = cells[ci]
                 const tone = cellTone(cell)
-                const wide = col.width === 'wide'
+                const cls = [alignCls(col).trim(), col.width === 'wide' ? 'is-wide' : '', best.has(ci + ':' + ri) ? 'a2-best' : '']
+                  .filter(Boolean)
+                  .join(' ')
                 return h(
                   'td',
                   {
                     key: 'c' + ci,
                     title: cellText(cell),
+                    className: cls || undefined,
                     style: {
-                      ...S.td,
-                      padding: pad,
-                      textAlign: alignOf(col),
-                      fontFamily: col.mono ? MONO : undefined,
-                      color: tone ? hue[tone] : undefined,
-                      fontWeight: best.has(ci + ':' + ri) ? 600 : undefined,
-                      whiteSpace: wide ? 'normal' : 'nowrap',
-                      maxWidth: wide ? 360 : 200,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
+                      ...(col.mono ? { fontFamily: MONO } : null),
+                      ...(tone ? { color: hue[tone] } : null),
                     },
                   },
                   cellText(cell)
@@ -392,25 +383,20 @@ R.Table = (c) => {
   )
 }
 
+const CALLOUT_GLYPH = { info: 'i', warn: '!', danger: '×', ok: '✓' }
+
 R.Callout = (c) => {
   const tone = c.tone || 'info'
   return h(
     'div',
-    {
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 3,
-        border: `1px solid ${tint(tone)}`,
-        borderLeft: `2px solid ${hue[tone] || hue.info}`,
-        background: tint(tone),
-        borderRadius: 8,
-        padding: '8px 10px',
-        minWidth: 0,
-      },
-    },
-    c.title ? h('div', { style: { fontSize: 12.5, fontWeight: 600, color: hue[tone] || hue.info } }, str(c.title)) : null,
-    h('div', { style: { fontSize: 13, lineHeight: 1.5, color: 'var(--ui-text-secondary)', whiteSpace: 'pre-wrap' } }, str(c.text))
+    { className: 'a2-callout', style: { '--tone': toneColor(tone, 'info') } },
+    h('span', { className: 'a2-callout-icon' }, CALLOUT_GLYPH[tone] || 'i'),
+    h(
+      'div',
+      { className: 'a2-callout-body' },
+      c.title ? h('div', { className: 'a2-callout-title' }, str(c.title)) : null,
+      h('div', { className: 'a2-callout-text' }, str(c.text))
+    )
   )
 }
 
@@ -421,33 +407,26 @@ R.Bar = (c) => {
   const shown = c.display || Math.round(ratio * 100) + '%'
   return h(
     'div',
-    { style: { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 } },
-    c.label ? h('div', { style: { ...S.label, width: 110, flexShrink: 0 } }, str(c.label)) : null,
-    h(
-      'div',
-      { style: { flex: 1, minWidth: 40, height: 8, borderRadius: 4, background: 'var(--ui-bg-tertiary)', overflow: 'hidden' } },
-      h('div', { style: { width: (ratio * 100).toFixed(1) + '%', height: '100%', borderRadius: 4, background: hue[tone] || hue.accent } })
-    ),
-    h(
-      'div',
-      { style: { width: 76, flexShrink: 0, textAlign: 'right', fontSize: 11.5, color: 'var(--ui-text-secondary)', fontVariantNumeric: 'tabular-nums' } },
-      str(shown)
-    )
+    { className: 'a2-bar', style: { '--tone': toneColor(tone) } },
+    c.label ? h('div', { className: 'a2-bar-label' }, str(c.label)) : null,
+    h('div', { className: 'a2-bar-track' }, h('div', { className: 'a2-bar-fill', style: { width: (ratio * 100).toFixed(1) + '%' } })),
+    h('div', { className: 'a2-bar-value' }, str(shown))
   )
 }
 
-function seriesPoints(series, lo, hi, width, height) {
-  const y = (v) => height - ((v - lo) / (hi - lo)) * (height - 6) - 3
-  const pts = series.points || []
-  const step = pts.length <= 1 ? 0 : width / (pts.length - 1)
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
+
+function seriesPath(points, lo, hi, width, height) {
+  const step = points.length <= 1 ? 0 : width / (points.length - 1)
   let d = ''
   let open = false
-  pts.forEach((p, i) => {
-    if (typeof p !== 'number' || !Number.isFinite(p)) {
+  points.forEach((p, i) => {
+    if (!isNum(p)) {
       open = false
       return
     }
-    d += (open ? 'L' : 'M') + (i * step).toFixed(2) + ' ' + y(p).toFixed(2)
+    const y = height - ((p - lo) / (hi - lo)) * (height - 6) - 3
+    d += (open ? 'L' : 'M') + (i * step).toFixed(2) + ' ' + y.toFixed(2)
     open = true
   })
   return d
@@ -455,46 +434,59 @@ function seriesPoints(series, lo, hi, width, height) {
 
 R.TrendLine = (c) => {
   const series = c.series || []
-  const height = { sm: 44, md: 64, lg: 88 }[c.height] || 64
-  const all = series.flatMap((s) => (s.points || []).filter((p) => typeof p === 'number' && Number.isFinite(p)))
-  if (!all.length) return h('div', { style: S.state }, 'no data')
+  const height = { sm: 48, md: 72, lg: 96 }[c.height] || 72
+  const all = series.flatMap((s) => (s.points || []).filter(isNum))
+  if (!all.length) return h('div', { className: 'a2-muted' }, 'no data')
   let lo = Math.min(...all)
   let hi = Math.max(...all)
-  const band = c.band && typeof c.band.from === 'number' && typeof c.band.to === 'number' ? c.band : null
+  const band = c.band && isNum(c.band.from) && isNum(c.band.to) ? c.band : null
   if (band) {
     lo = Math.min(lo, band.from, band.to)
     hi = Math.max(hi, band.from, band.to)
   }
-  if (typeof c.baseline === 'number') {
+  if (isNum(c.baseline)) {
     lo = Math.min(lo, c.baseline)
     hi = Math.max(hi, c.baseline)
   }
   if (hi === lo) hi = lo + 1
-  const W = 300
+  const W = 640
   const yOf = (v) => height - ((v - lo) / (hi - lo)) * (height - 6) - 3
   const unit = str(c.unit)
   return h(
     'figure',
-    { style: { margin: 0, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
-    c.caption ? h('figcaption', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(c.caption)) : null,
+    { className: 'a2-fig' },
+    c.caption ? h('figcaption', { className: 'a2-caption' }, str(c.caption)) : null,
     h(
       'svg',
       {
+        className: 'a2-chart',
         viewBox: `0 0 ${W} ${height}`,
         preserveAspectRatio: 'none',
         role: 'img',
-        style: { width: '100%', height, display: 'block', overflow: 'visible' },
+        style: { height },
       },
+      [0.25, 0.5, 0.75].map((f) =>
+        h('line', {
+          key: 'g' + f,
+          x1: 0,
+          x2: W,
+          y1: (height * f).toFixed(1),
+          y2: (height * f).toFixed(1),
+          stroke: 'var(--ui-stroke-quaternary)',
+          strokeWidth: 1,
+          vectorEffect: 'non-scaling-stroke',
+        })
+      ),
       band
         ? h('rect', {
             x: 0,
             width: W,
             y: yOf(Math.max(band.from, band.to)),
             height: Math.max(1, Math.abs(yOf(band.from) - yOf(band.to))),
-            fill: tint(band.tone || 'ok'),
+            fill: tint(band.tone || 'ok', 10),
           })
         : null,
-      typeof c.baseline === 'number'
+      isNum(c.baseline)
         ? h('line', {
             x1: 0,
             x2: W,
@@ -502,50 +494,44 @@ R.TrendLine = (c) => {
             y2: yOf(c.baseline),
             stroke: 'var(--ui-stroke-secondary)',
             strokeDasharray: '3 3',
+            strokeWidth: 1,
             vectorEffect: 'non-scaling-stroke',
           })
         : null,
-      series.map((s, i) =>
-        h('path', {
-          key: 's' + i,
-          d: seriesPoints(s, lo, hi, W, height),
-          fill: c.area ? tint(s.tone || SERIES[i % SERIES.length]) : 'none',
-          stroke: hue[s.tone || SERIES[i % SERIES.length]] || hue.accent,
-          strokeWidth: 1.6,
-          strokeLinejoin: 'round',
-          strokeLinecap: 'round',
-          vectorEffect: 'non-scaling-stroke',
-        })
-      )
+      series.map((s, i) => {
+        const tone = s.tone || SERIES[i % SERIES.length]
+        const d = seriesPath(s.points || [], lo, hi, W, height)
+        return h(
+          'g',
+          { key: 's' + i },
+          c.area ? h('path', { d: d + ` L${W} ${height} L0 ${height} Z`, fill: tint(tone, 10), stroke: 'none' }) : null,
+          h('path', {
+            d,
+            fill: 'none',
+            stroke: toneColor(tone),
+            strokeWidth: 1.75,
+            strokeLinejoin: 'round',
+            strokeLinecap: 'round',
+            vectorEffect: 'non-scaling-stroke',
+          })
+        )
+      })
     ),
     !c.compact && (series.length > 1 || c.legend)
       ? h(
           'div',
-          { style: { display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 11.5, color: 'var(--ui-text-secondary)' } },
+          { className: 'a2-legend' },
           series.map((s, i) =>
             h(
               'span',
-              { key: 'l' + i, style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
-              h('span', {
-                style: {
-                  width: 7,
-                  height: 7,
-                  borderRadius: 999,
-                  background: hue[s.tone || SERIES[i % SERIES.length]] || hue.accent,
-                },
-              }),
+              { key: 'l' + i, className: 'a2-legend-item' },
+              h('span', { className: 'a2-legend-dot', style: { '--tone': toneColor(s.tone || SERIES[i % SERIES.length]) } }),
               str(s.name || 'series ' + (i + 1))
             )
           )
         )
       : null,
-    !c.compact
-      ? h(
-          'div',
-          { style: { fontSize: 11, color: 'var(--ui-text-quaternary)', fontVariantNumeric: 'tabular-nums' } },
-          `min ${Math.min(...all)}${unit} · max ${Math.max(...all)}${unit}`
-        )
-      : null
+    !c.compact ? h('div', { className: 'a2-axis' }, `${Math.min(...all)} – ${Math.max(...all)}${unit}`) : null
   )
 }
 
@@ -553,75 +539,60 @@ R.BarSeries = (c) => {
   const unit = str(c.unit)
   const rows = [...(c.rows || [])].filter((r) => r && typeof r === 'object')
   const totalOf = (row) =>
-    row.segments
-      ? row.segments.reduce((sum, s) => sum + (Number(s?.value) || 0), 0)
-      : Number(row.value) || 0
+    row.segments ? row.segments.reduce((sum, s) => sum + (Number(s?.value) || 0), 0) : Number(row.value) || 0
   if (c.sort === 'desc' || c.sort === 'asc') {
     rows.sort((a, b) => (c.sort === 'desc' ? totalOf(b) - totalOf(a) : totalOf(a) - totalOf(b)))
   }
   const max = Number(c.max) > 0 ? Number(c.max) : Math.max(...rows.map(totalOf), 1)
   const mode = c.mode || 'simple'
-  const labelWidth = 110
-  const valueWidth = 84
   return h(
     'div',
-    { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
-    c.caption ? h('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(c.caption)) : null,
-    rows.map((row, ri) => {
-      const total = totalOf(row)
-      const segments = row.segments && row.segments.length
-        ? row.segments
-        : [{ name: '', value: Number(row.value) || 0, tone: row.tone }]
-      const valueText =
-        row.value != null && !row.segments
-          ? `${row.value}${unit}`
-          : row.segments
-            ? `${total}${unit}`
-            : ''
-      return h(
-        'div',
-        { key: 'r' + ri, style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-        h('div', { style: { ...S.label, width: labelWidth, flexShrink: 0 } }, str(row.label)),
-        h(
+    { className: 'a2-col', style: { gap: 0 } },
+    c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
+    h(
+      'div',
+      { className: 'a2-bs' },
+      rows.map((row, ri) => {
+        const total = totalOf(row)
+        const segments = row.segments && row.segments.length ? row.segments : [{ name: '', value: Number(row.value) || 0, tone: row.tone }]
+        const valueText = row.segments ? `${total}${unit}` : `${str(row.value)}${unit}`
+        return h(
           'div',
-          { style: { flex: 1, minWidth: 40, height: 8, borderRadius: 4, background: 'var(--ui-bg-tertiary)', display: 'flex', overflow: 'hidden' } },
-          segments.map((seg, si) => {
-            const value = Number(seg?.value) || 0
-            const base = mode === 'stacked100' ? total : max
-            const pct = base > 0 ? (value / base) * 100 : 0
-            return h('div', {
-              key: 's' + si,
-              title: `${str(seg?.name)} ${value}${unit}`,
-              style: {
-                width: pct.toFixed(2) + '%',
-                minWidth: pct > 0 ? 2 : 0,
-                height: '100%',
-                background: hue[seg?.tone || SERIES[si % SERIES.length]] || hue.accent,
-              },
+          { key: 'r' + ri, className: 'a2-bs-row' },
+          h('div', { className: 'a2-bs-label' }, str(row.label)),
+          h(
+            'div',
+            { className: 'a2-bs-track' },
+            segments.map((seg, si) => {
+              const value = Number(seg?.value) || 0
+              const base = mode === 'stacked100' ? total : max
+              const pct = base > 0 ? (value / base) * 100 : 0
+              return h('div', {
+                key: 's' + si,
+                className: 'a2-bs-seg',
+                title: `${str(seg?.name)} ${value}${unit}`.trim(),
+                style: { width: pct.toFixed(2) + '%', minWidth: pct > 0 ? 2 : 0, background: toneColor(seg?.tone || SERIES[si % SERIES.length]) },
+              })
             })
-          })
-        ),
-        h(
-          'div',
-          { style: { width: valueWidth, flexShrink: 0, textAlign: 'right', fontSize: 11.5, color: 'var(--ui-text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } },
-          c.showValues === false ? '' : valueText
+          ),
+          h('div', { className: 'a2-bs-val' }, c.showValues === false ? '' : valueText)
         )
-      )
-    }),
-    mode.startsWith('stacked') && rows.length > 0
-      ? h(
-          'div',
-          { style: { display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11, color: 'var(--ui-text-tertiary)' } },
-          (rows[0].segments || []).map((seg, i) =>
-            h(
-              'span',
-              { key: 'lg' + i, style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
-              h('span', { style: { width: 7, height: 7, borderRadius: 2, background: hue[seg.tone || SERIES[i % SERIES.length]] || hue.accent } }),
-              str(seg.name)
+      }),
+      mode.startsWith('stacked') && rows.length > 0
+        ? h(
+            'div',
+            { className: 'a2-legend' },
+            (rows[0].segments || []).map((seg, i) =>
+              h(
+                'span',
+                { key: 'lg' + i, className: 'a2-legend-item' },
+                h('span', { className: 'a2-legend-dot', style: { '--tone': toneColor(seg.tone || SERIES[i % SERIES.length]) } }),
+                str(seg.name)
+              )
             )
           )
-        )
-      : null
+        : null
+    )
   )
 }
 
@@ -629,33 +600,33 @@ R.Timeline = (c) => {
   const items = (c.items || []).filter((i) => i && typeof i === 'object')
   return h(
     'div',
-    { style: { display: 'flex', flexDirection: 'column', gap: 0, minWidth: 0 } },
-    c.caption ? h('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)', marginBottom: 4 } }, str(c.caption)) : null,
-    items.map((item, i) => {
-      const when = item.at != null ? str(item.at) : item.start != null || item.end != null ? `${str(item.start)}–${str(item.end)}` : ''
-      const tone = item.tone || (item.kind === 'span' ? 'info' : 'accent')
-      return h(
-        'div',
-        { key: 'i' + i, style: { display: 'flex', gap: 10, minWidth: 0 } },
-        h(
+    { className: 'a2-col', style: { gap: 0 } },
+    c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
+    h(
+      'div',
+      { className: 'a2-tl' },
+      items.map((item, i) => {
+        const when = item.at != null ? str(item.at) : item.start != null || item.end != null ? `${str(item.start)}–${str(item.end)}` : ''
+        const tone = item.tone || (item.kind === 'span' ? 'info' : 'accent')
+        return h(
           'div',
-          { style: { width: 84, flexShrink: 0, textAlign: 'right', fontFamily: MONO, fontSize: 11.5, color: 'var(--ui-text-tertiary)', paddingTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } },
-          when
-        ),
-        h(
-          'div',
-          { style: { width: 14, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' } },
-          h('span', { style: { width: 7, height: 7, borderRadius: 999, marginTop: 5, background: hue[tone] || hue.accent } }),
-          i < items.length - 1 ? h('span', { style: { flex: 1, width: 1, background: 'var(--ui-stroke-tertiary)', minHeight: 10 } }) : null
-        ),
-        h(
-          'div',
-          { style: { flex: 1, minWidth: 0, paddingBottom: 10 } },
-          h('div', { style: { fontSize: 13, color: 'var(--ui-text-primary)', overflowWrap: 'anywhere' } }, str(item.label)),
-          item.note ? h('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(item.note)) : null
+          { key: 'i' + i, className: 'a2-tl-item', style: { '--tone': toneColor(tone) } },
+          h('div', { className: 'a2-tl-when' }, when),
+          h(
+            'div',
+            { className: 'a2-tl-rail' },
+            h('span', { className: item.kind === 'span' ? 'a2-tl-span' : 'a2-tl-dot' }),
+            i < items.length - 1 ? h('span', { className: 'a2-tl-line' }) : null
+          ),
+          h(
+            'div',
+            { className: 'a2-tl-body' },
+            h('div', { className: 'a2-tl-label' }, str(item.label)),
+            item.note ? h('div', { className: 'a2-tl-note' }, str(item.note)) : null
+          )
         )
-      )
-    })
+      })
+    )
   )
 }
 
@@ -671,53 +642,33 @@ R.StepFlow = (c) => {
   const steps = (c.steps || []).filter((s) => s && typeof s === 'object')
   return h(
     'div',
-    { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
-    c.caption ? h('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(c.caption)) : null,
-    steps.map((step, i) => {
-      const status = STEP[step.status] ? step.status : 'pending'
-      const [icon, tone] = STEP[status]
-      return h(
-        'div',
-        { key: 'st' + i, style: { display: 'flex', gap: 8, alignItems: 'flex-start', minWidth: 0 } },
-        h(
-          'span',
-          {
-            style: {
-              width: 18,
-              height: 18,
-              flexShrink: 0,
-              borderRadius: 999,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 10.5,
-              fontWeight: 600,
-              color: hue[tone] || hue.neutral,
-              background: tint(tone),
-            },
-          },
-          c.numbered === false ? icon : str(i + 1)
-        ),
-        h(
+    { className: 'a2-col', style: { gap: 0 } },
+    c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
+    h(
+      'div',
+      { className: 'a2-steps' },
+      steps.map((step, i) => {
+        const status = STEP[step.status] ? step.status : 'pending'
+        const [icon, tone] = STEP[status]
+        return h(
           'div',
-          { style: { minWidth: 0, flex: 1, paddingTop: 1 } },
+          { key: 'st' + i, className: 'a2-step', style: { '--tone': toneColor(tone, 'neutral') } },
           h(
             'div',
-            { style: { fontSize: 13, color: 'var(--ui-text-primary)', overflowWrap: 'anywhere' } },
-            str(step.title),
-            h('span', { style: { marginLeft: 6, fontSize: 11.5, color: hue[tone] || hue.neutral } }, icon === str(i + 1) ? '' : icon)
+            { className: 'a2-step-rail' },
+            h('span', { className: 'a2-step-dot' }, c.numbered === false ? icon : str(i + 1)),
+            i < steps.length - 1 ? h('span', { className: 'a2-step-line' }) : null
           ),
-          step.note ? h('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(step.note)) : null
+          h(
+            'div',
+            { className: 'a2-step-body' },
+            h('div', { className: 'a2-step-title' }, str(step.title)),
+            step.note ? h('div', { className: 'a2-step-note' }, str(step.note)) : null
+          )
         )
-      )
-    })
+      })
+    )
   )
-}
-
-const SHAPE = {
-  decision: { borderRadius: 3, borderColor: 'var(--ui-accent)' },
-  terminal: { borderRadius: 999 },
-  store: { borderRadius: 8, borderStyle: 'dashed' },
 }
 
 R.NodeGraph = (c) => {
@@ -731,35 +682,23 @@ R.NodeGraph = (c) => {
   }
   return h(
     'div',
-    { style: { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 } },
-    c.caption ? h('div', { style: { fontSize: 11.5, color: 'var(--ui-text-tertiary)' } }, str(c.caption)) : null,
+    { className: 'a2-col', style: { gap: 0 } },
+    c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
     h(
       'div',
-      { style: { display: 'flex', flexDirection: c.direction === 'LR' ? 'row' : 'column', gap: 8, alignItems: c.direction === 'LR' ? 'center' : 'stretch', flexWrap: 'wrap' } },
+      { className: 'a2-graph', style: { flexDirection: c.direction === 'LR' ? 'row' : 'column', alignItems: c.direction === 'LR' ? 'center' : 'stretch' } },
       ranks.map((rank) =>
         h(
           'div',
-          { key: 'rk' + rank, style: { display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', minWidth: 0 } },
+          { key: 'rk' + rank, className: 'a2-graph-layer' },
           nodes
             .filter((n) => rankOf(n) === rank)
             .map((n) =>
               h(
                 'div',
-                {
-                  key: 'nd' + n.id,
-                  style: {
-                    border: '1px solid var(--ui-stroke-secondary)',
-                    background: 'var(--ui-bg-secondary)',
-                    padding: '5px 10px',
-                    borderRadius: 8,
-                    fontSize: 12.5,
-                    color: n.tone ? hue[n.tone] : 'var(--ui-text-primary)',
-                    maxWidth: 220,
-                    ...(SHAPE[n.shape] || {}),
-                  },
-                },
-                h('div', { style: { fontWeight: 500, overflowWrap: 'anywhere' } }, str(n.label || n.id)),
-                n.sub ? h('div', { style: { fontSize: 11, color: 'var(--ui-text-tertiary)' } }, str(n.sub)) : null
+                { key: 'nd' + n.id, className: 'a2-node' + (n.shape ? ' is-' + n.shape : '') },
+                h('div', { className: 'a2-node-label', style: n.tone ? { color: hue[n.tone] } : undefined }, str(n.label || n.id)),
+                n.sub ? h('div', { className: 'a2-node-sub' }, str(n.sub)) : null
               )
             )
         )
@@ -768,12 +707,15 @@ R.NodeGraph = (c) => {
     edges.length
       ? h(
           'div',
-          { style: { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11.5, color: 'var(--ui-text-tertiary)' } },
+          { className: 'a2-edges' },
           edges.map((e, i) =>
             h(
-              'div',
-              { key: 'e' + i, style: { color: e.style === 'blocked' ? hue.danger : undefined, overflowWrap: 'anywhere' } },
-              `${label(e.from)} ${e.style === 'blocked' ? '✗' : '→'} ${label(e.to)}${e.label ? '（' + str(e.label) + '）' : ''}`
+              'span',
+              { key: 'e' + i, className: 'a2-edge' + (e.style === 'blocked' ? ' is-blocked' : '') },
+              str(label(e.from)),
+              h('span', { className: 'a2-edge-arrow' }, e.style === 'blocked' ? '✗' : '→'),
+              str(label(e.to)),
+              e.label ? ` · ${str(e.label)}` : ''
             )
           )
         )
@@ -787,7 +729,7 @@ export function BoardView({ record }) {
   const surface = record?.surface || {}
   const byId = new Map((surface.components || []).map((c) => [c.id, c]))
   const body = node(surface.root, byId, 0)
-  return h('div', { style: S.surface }, body || h('div', { style: S.state }, 'empty board'))
+  return h('div', { className: 'a2-surface' }, h('style', null, CSS), body || h('div', { className: 'a2-muted' }, 'empty board'))
 }
 
 function Board({ id }) {
@@ -805,14 +747,14 @@ function Board({ id }) {
       live = false
     }
   }, [id])
-  if (state.status === 'loading') return h('div', { style: S.state }, '正在载入面板…')
-  if (state.status === 'error') return h('div', { style: S.state }, `面板不可用：${state.message}`)
+  if (state.status === 'loading') return h('div', { className: 'a2-surface' }, h('style', null, CSS), h('div', { className: 'a2-muted' }, '正在载入面板…'))
+  if (state.status === 'error') return h('div', { className: 'a2-surface' }, h('style', null, CSS), h('div', { className: 'a2-muted' }, `面板不可用：${state.message}`))
   return jsx(BoardView, { record: state.record })
 }
 
 function Directive({ attrs }) {
   const id = attrs && typeof attrs.id === 'string' ? attrs.id : ''
-  if (!ID_RE.test(id)) return h('div', { style: S.state }, 'a2ui: 无效的面板 id')
+  if (!ID_RE.test(id)) return h('div', { className: 'a2-surface' }, h('style', null, CSS), h('div', { className: 'a2-muted' }, 'a2ui: 无效的面板 id'))
   return jsx(Board, { id })
 }
 

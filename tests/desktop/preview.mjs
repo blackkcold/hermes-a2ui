@@ -44,13 +44,18 @@ const TOKENS = `
     --ui-bg-card: color-mix(in srgb, var(--ui-accent) 4%, color-mix(in srgb, var(--ui-base) 4%, transparent));
     --ui-bg-secondary: color-mix(in srgb, var(--ui-accent) 11%, color-mix(in srgb, var(--ui-base) 7%, transparent));
     --ui-bg-tertiary: color-mix(in srgb, var(--ui-accent) 8%, color-mix(in srgb, var(--ui-base) 5%, transparent));
+    --ui-bg-elevated: #ffffff;
   }
   :root.dark {
     --theme-foreground: #e6e6e8; --theme-midground: #7aa2ff; --theme-primary: #7aa2ff;
     --theme-neutral-card: #161618; --ui-red: #e75e78; --ui-green: #55a583; --ui-cyan: #6f9ba6;
     --ui-status-warning: #fbbf24; --ui-blue: #7aa2ff;
+    --ui-bg-card: color-mix(in srgb, var(--ui-accent) 6%, color-mix(in srgb, var(--ui-base) 5%, transparent));
+    --ui-bg-secondary: color-mix(in srgb, var(--ui-accent) 10%, color-mix(in srgb, var(--ui-base) 8%, transparent));
+    --ui-bg-tertiary: color-mix(in srgb, var(--ui-accent) 8%, color-mix(in srgb, var(--ui-base) 6%, transparent));
+    --ui-bg-elevated: #26262b;
   }
-  body { margin: 0; background: #fff; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; background: #f4f5f8; font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
   :root.dark body { background: #0d0d0e; }
   .column { width: 960px; max-width: 100%; padding: 16px; box-sizing: border-box; }
   .column.narrow { width: 750px; }
@@ -68,6 +73,7 @@ const CHECK = `
       }
     });
     out.docOverflow = document.documentElement.scrollWidth - window.innerWidth;
+    out.blocks = [...document.querySelectorAll('.a2-surface *')].filter((el) => el.getBoundingClientRect().height > 110).map((el) => [String(el.className).slice(0, 30), Math.round(el.getBoundingClientRect().height), Math.round(el.getBoundingClientRect().top)]);
     const pre = document.createElement('pre');
     pre.id = '__check';
     pre.textContent = JSON.stringify(out);

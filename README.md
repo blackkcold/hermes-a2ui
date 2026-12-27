@@ -14,6 +14,8 @@ Next: M3 (in-place revision on re-present, missed-directive fallback hook).
 The component set comes from a 154-scenario survey across four domains — see
 [`docs/RESEARCH-scenarios.md`](docs/RESEARCH-scenarios.md).
 
+![all 17 components](docs/screenshot.png)
+
 ## What it will do
 
 | Surface | What you see |

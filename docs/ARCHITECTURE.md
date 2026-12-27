@@ -27,7 +27,7 @@ Fallbacks and robustness:
 | components in the catalog | 17 |
 | tools | 2 (`a2ui_present`, `a2ui_guide`) |
 | transcript directive | 1 (`::a2ui{id="…"}`, ≤64 chars, never a payload) |
-| desktop half | ≤32 KB, single ESM, zero dependencies (28 KB today) |
+| desktop half | ≤32 KB, single ESM, zero dependencies (32 KB today) |
 | code | ≤1500 lines (gateway ~500 / desktop ~600 / tests ~400) |
 | storage | ≤64 KB per board, 3 revisions |
 | surface limits | 60 components · depth 32 · table 12 cols × 500 rows · text 1200 chars |
