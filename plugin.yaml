@@ -1,5 +1,5 @@
 name: hermes-a2ui
-version: 0.2.0
+version: 0.3.0
 description: >
   Lightweight A2UI (Agent-to-User Interface) rendering for Hermes Desktop and the Webapp.
   The agent sends a JSON surface; this plugin validates it against a small closed catalog and

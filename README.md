@@ -7,9 +7,10 @@ agent to answer with a real interface instead of a paragraph.
 > sends JSON only, the plugin validates it and draws it with the app's own components, and the
 > same surface still reads as Markdown on every other surface.
 
-Status: **M1** — the gateway half works: `a2ui_present` validates a surface against
-`catalog.json`, stores it as a revisioned board under `<HERMES_HOME>/plugin-data/hermes-a2ui/boards/`
-and returns the Markdown fallback. Next: the desktop half (M2, `::a2ui{id="…"}` renderer).
+Status: **M2** — both halves work. The gateway half validates, stores and renders Markdown; the
+desktop half registers `::a2ui{id="…"}` and draws all 17 components with the host's tokens
+(`desktop/plugin.js`, ~28 KB, zero dependencies), fed by `GET /api/plugins/hermes-a2ui/boards/<id>`.
+Next: M3 (in-place revision on re-present, missed-directive fallback hook).
 The component set comes from a 154-scenario survey across four domains — see
 [`docs/RESEARCH-scenarios.md`](docs/RESEARCH-scenarios.md).
 
@@ -43,5 +44,7 @@ renderings · uninstall leaves nothing behind.
 
     python3 tools/gen_schema.py --check     # catalog.json -> schema.json must be in sync
     python3 -m unittest discover -s tests -v
+    npm install && node tests/desktop/run.mjs     # desktop half contract (React SSR)
+    node tests/desktop/preview.mjs /tmp/a2ui-preview  # standalone pages for a visual check
 
 MIT licensed.

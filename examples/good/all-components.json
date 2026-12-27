@@ -1,0 +1,78 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "all-components",
+  "root": "root",
+  "components": [
+    {"id": "root", "component": "Column", "children": ["title", "card", "row", "tabs", "div", "list", "table", "callout", "bar", "trend", "bars", "timeline", "steps", "graph", "esc"]},
+    {"id": "title", "component": "Text", "text": "全组件样板（17 / 17）", "variant": "h2"},
+    {"id": "card", "component": "Card", "title": "主机概况", "subtitle": "kitchen sink", "children": ["s1", "s2"]},
+    {"id": "s1", "component": "Stat", "label": "磁盘 /", "value": "23", "unit": "G", "delta": "+1.2 G", "tone": "warn", "note": "余 15 G"},
+    {"id": "s2", "component": "Stat", "label": "负载 1m", "value": "0.42", "tone": "ok"},
+    {"id": "row", "component": "Row", "gap": "s", "wrap": true, "children": ["b1", "b2", "b3"]},
+    {"id": "b1", "component": "Badge", "text": "正常", "tone": "ok"},
+    {"id": "b2", "component": "Badge", "text": "已暂停", "tone": "neutral"},
+    {"id": "b3", "component": "Badge", "text": "告警", "tone": "danger"},
+    {"id": "tabs", "component": "Tabs", "tabs": [
+      {"title": "概览", "children": ["t1"]},
+      {"title": "明细", "children": ["t2"]}
+    ]},
+    {"id": "t1", "component": "Text", "text": "概览页内容"},
+    {"id": "t2", "component": "Text", "text": "明细页内容"},
+    {"id": "div", "component": "Divider", "label": "数据"},
+    {"id": "list", "component": "List", "ordered": true, "items": ["清理 journald 余量", "检查 /var/log 轮转"]},
+    {"id": "table", "component": "Table", "caption": "任务表（值列 best=low）",
+      "columns": [
+        {"key": "name", "label": "任务"},
+        {"key": "value", "label": "条数", "align": "right", "best": "low"},
+        {"key": "state", "label": "状态"}
+      ],
+      "rows": [
+        ["邮件轮询", 128, {"badge": "正常", "tone": "ok"}],
+        ["邮件早报", 4, {"badge": "失败", "tone": "danger"}],
+        ["影子复盘", 16, {"badge": "正常", "tone": "ok"}]
+      ]},
+    {"id": "callout", "component": "Callout", "tone": "warn", "title": "注意",
+      "text": "一段提示文本，含 <b>原始标签</b> 与 & 符号"},
+    {"id": "bar", "component": "Bar", "label": "磁盘占用", "value": 23, "max": 40, "unit": "G", "display": "23 / 40 G", "tone": "warn"},
+    {"id": "trend", "component": "TrendLine", "unit": "G", "height": "md", "caption": "根分区占用（两序列 + 阈值带 + 基线）",
+      "band": {"from": 18, "to": 22, "tone": "ok"}, "baseline": 20,
+      "series": [
+        {"name": "used", "points": [17.1, 18, 19.5, 20.2, 21.4, 23]},
+        {"name": "prev", "points": [16, 17, 17.8, 18.4, 19, 19.6]}
+      ]},
+    {"id": "bars", "component": "BarSeries", "mode": "stacked", "unit": "G", "caption": "磁盘去向",
+      "rows": [
+        {"label": "现在", "segments": [{"name": "/usr", "value": 8, "tone": "accent"}, {"name": "WebDAV", "value": 3.6, "tone": "info"}, {"name": "其他", "value": 11.4, "tone": "neutral"}]},
+        {"label": "上月", "segments": [{"name": "/usr", "value": 7, "tone": "accent"}, {"name": "WebDAV", "value": 3.2, "tone": "info"}, {"name": "其他", "value": 10, "tone": "neutral"}]}
+      ]},
+    {"id": "timeline", "component": "Timeline", "caption": "今天",
+      "items": [
+        {"at": "09:00", "label": "早报投递", "tone": "ok"},
+        {"start": "10:00", "end": "11:30", "kind": "span", "label": "巡检窗口", "note": "含补丁", "tone": "info"},
+        {"at": "12:00", "label": "复盘"}
+      ]},
+    {"id": "steps", "component": "StepFlow", "caption": "发版状态",
+      "steps": [
+        {"title": "分析", "status": "done"},
+        {"title": "计划", "status": "done"},
+        {"title": "构建", "status": "active", "note": "进行中"},
+        {"title": "发布", "status": "blocked"},
+        {"title": "回滚", "status": "pending"}
+      ]},
+    {"id": "graph", "component": "NodeGraph", "caption": "流程（rank 声明）", "direction": "TB",
+      "nodes": [
+        {"id": "a", "label": "网关", "rank": 0, "shape": "terminal"},
+        {"id": "b", "label": "校验", "rank": 1, "shape": "decision"},
+        {"id": "c", "label": "存储", "rank": 2, "shape": "store"},
+        {"id": "d", "label": "渲染", "rank": 2}
+      ],
+      "edges": [
+        {"from": "a", "to": "b"},
+        {"from": "b", "to": "c", "label": "通过"},
+        {"from": "b", "to": "d"},
+        {"from": "b", "to": "a", "style": "blocked", "label": "拒绝"}
+      ]},
+    {"id": "esc", "component": "Text", "text": "转义检查：<b>粗体</b> 与 & 符号保持原样", "variant": "caption"}
+  ]
+}

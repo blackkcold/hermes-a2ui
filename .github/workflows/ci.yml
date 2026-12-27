@@ -40,3 +40,17 @@ jobs:
           print("guide ok:", len(listed["components"]), "components")
           print("present ok:", out["id"], "rev", out["revision"])
           PY
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install React (test-only)
+        run: npm install --no-audit --no-fund
+      - name: Desktop half contract
+        run: node tests/desktop/run.mjs
+      - name: Preview pages
+        run: node tests/desktop/preview.mjs "$RUNNER_TEMP/a2ui-preview"
