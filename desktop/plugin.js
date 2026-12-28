@@ -91,6 +91,10 @@ const CSS = `
 .a2-table td.is-wide{white-space:normal;max-width:360px}
 .a2-num{text-align:right;font-variant-numeric:tabular-nums}
 .a2-center{text-align:center}
+.a2-table th.a2-num{text-align:right}
+.a2-table th.a2-center{text-align:center}
+.a2-fig figcaption{display:flex;align-items:baseline;gap:8px}
+.a2-unit{margin-left:auto;font-size:11px;color:var(--ui-text-quaternary);font-variant-numeric:tabular-nums;white-space:nowrap}
 .a2-best{font-weight:600;color:var(--ui-accent)}
 .a2-callout{display:flex;gap:9px;padding:10px 12px;border-radius:14px;border:none;background:color-mix(in srgb,var(--tone) 10%,transparent);min-width:0}
 .a2-callout-icon{width:16px;height:16px;flex:0 0 16px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1;color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent);margin-top:1px}
@@ -145,7 +149,7 @@ const CSS = `
 .a2-graph svg{display:block}
 .a2-graph-edge{fill:none;stroke-width:1.4;vector-effect:non-scaling-stroke}
 .a2-graph-edge.is-blocked{stroke-dasharray:4 3}
-.a2-graph-label{font-size:10.5px;fill:var(--ui-text-tertiary)}
+.a2-graph-label{font-size:10.5px;fill:var(--ui-text-secondary);paint-order:stroke;stroke:var(--ui-bg-elevated,transparent);stroke-width:3px;stroke-linejoin:round}
 .a2-node-label{font-weight:500}
 @container a2 (max-width:520px){
 .a2-row{flex-wrap:wrap}
@@ -530,6 +534,7 @@ R.TrendLine = (c) => {
   }
   const plotH = { sm: 44, md: 72, lg: 100 }[c.height] || 72
   const unit = str(c.unit)
+  const axisW = clamp(Math.round(Math.max(...scale.ticks.map((t) => fmtTick(t).length)) * 5.9) + 6, 22, 56)
   const tickLabels = labels.length
     ? (() => {
         const k = Math.min(labels.length, 5)
@@ -628,7 +633,14 @@ R.TrendLine = (c) => {
   return h(
     'figure',
     { className: 'a2-fig' },
-    c.caption ? h('figcaption', { className: 'a2-caption' }, str(c.caption)) : null,
+    c.caption || unit
+      ? h(
+          'figcaption',
+          null,
+          c.caption ? h('span', { className: 'a2-caption' }, str(c.caption)) : null,
+          unit ? h('span', { className: 'a2-unit' }, unit) : null
+        )
+      : null,
     compact
       ? plot
       : h(
@@ -636,7 +648,7 @@ R.TrendLine = (c) => {
           { className: 'a2-trend' },
           h(
             'div',
-            { className: 'a2-yaxis', style: { height: plotH } },
+            { className: 'a2-yaxis', style: { height: plotH, width: axisW } },
             scale.ticks.map((t) => h('span', { key: 'y' + t, style: { top: pct(t).toFixed(2) + '%' } }, fmtTick(t)))
           ),
           plot,
@@ -816,6 +828,18 @@ function estimateText(text, fs) {
   return w
 }
 
+/** Trim `text` with an ellipsis so it fits `maxW` at font size `fs`. */
+function fitLabel(text, maxW, fs) {
+  const s = String(text)
+  if (estimateText(s, fs) <= maxW) return s
+  let out = ''
+  for (const ch of s) {
+    if (estimateText(out + ch + '…', fs) > maxW) break
+    out += ch
+  }
+  return (out || s.slice(0, 1)) + '…'
+}
+
 const GRAPH_EDGE = {
   normal: 'color-mix(in srgb, var(--ui-text-primary) 32%, transparent)',
   blocked: 'var(--ui-red)',
@@ -912,14 +936,19 @@ R.NodeGraph = (c) => {
   const edges = (c.edges || []).filter((e) => e && typeof e === 'object' && e.from != null && e.to != null)
   if (!nodes.length) return h('div', { className: 'a2-muted' }, 'no nodes')
   const LR = c.direction === 'LR'
-  const { boxes, width, height } = graphBoxes(nodes, LR)
+  const shown = nodes.map((n) => ({
+    ...n,
+    label: fitLabel(n.label || n.id, 184, 13),
+    sub: n.sub ? fitLabel(n.sub, 184, 11) : n.sub,
+  }))
+  const { boxes, width, height } = graphBoxes(shown, LR)
   const paths = edges
     .map((e, i) => {
       const b1 = boxes.get(e.from)
       const b2 = boxes.get(e.to)
       if (!b1 || !b2 || (b1.x === b2.x && b1.y === b2.y)) return null
       const p = graphEdge(e, i, b1, b2, LR)
-      return p ? { ...p, key: 'e' + i, label: e.label ? str(e.label) : '' } : null
+      return p ? { ...p, key: 'e' + i, label: e.label ? fitLabel(e.label, 90, 10.5) : '' } : null
     })
     .filter(Boolean)
   const markers = Object.keys(GRAPH_EDGE).map((st) =>
@@ -972,7 +1001,7 @@ R.NodeGraph = (c) => {
               p.label
             )
           ),
-        nodes.map((n) => {
+        shown.map((n) => {
           const b = boxes.get(n.id)
           const rx = n.shape === 'terminal' ? b.h / 2 : n.shape === 'decision' ? 4 : n.shape === 'store' ? 8 : 10
           return h(
