@@ -125,7 +125,7 @@ for (const file of specs) {
   }
   if (file === 'graph-lr.json') {
     assert.ok(html.includes('style-dashboard'), 'surface style preset not applied')
-    assert.ok(html.includes('marker-end'), 'graph edges need arrowheads')
+    assert.ok(html.includes('<polygon'), 'graph edges need arrowheads')
   }
 }
 

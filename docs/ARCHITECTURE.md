@@ -74,7 +74,8 @@ capped at 3, nothing else on disk.
   on per-edge lanes, edges that skip a rank run on a top lane, back edges run on lanes
   below (LR) or right (TB), same-rank edges wrap around, self loops sit low on the right side;
   labels sit on their own edge's run and slide sideways to clear other labels, edges and nodes;
-  the viewBox is the bounding box of everything drawn.
+  arrowheads are polygons in user units sitting exactly on the node border (not SVG markers,
+  whose size and anchor track stroke-width); the viewBox is the bounding box of everything drawn.
 - Charts: `TrendLine` draws a responsive plot (percent coordinates, `vector-effect:
   non-scaling-stroke`) with round-number y ticks + gridlines in an HTML gutter, optional x labels
   from `labels`, band/baseline, clipped series and single-point dots — nothing overflows the

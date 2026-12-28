@@ -932,7 +932,6 @@ const GRAPH_EDGE = {
   blocked: 'var(--ui-red)',
   accent: 'var(--ui-accent)',
 }
-const GRAPH_ARROW = { normal: 'n', blocked: 'b', accent: 'a' }
 
 const GRAPH_GAP = { LR: 124, TB: 60 }
 const GRAPH_CROSS = 16
@@ -1292,22 +1291,29 @@ R.NodeGraph = (c) => {
   const pad = 10
   const viewW = Math.ceil(maxX - minX + pad * 2)
   const viewH = Math.ceil(maxY - minY + pad * 2)
-  const markers = Object.keys(GRAPH_EDGE).map((st) =>
-    h(
-      'marker',
-      {
-        key: st,
-        id: 'a2-ar-' + GRAPH_ARROW[st],
-        viewBox: '0 0 8 8',
-        refX: 8,
-        refY: 4,
-        markerWidth: 6,
-        markerHeight: 6,
-        orient: 'auto-start-reverse',
-      },
-      h('path', { d: 'M1 1 L7 4 L1 7 Z', fill: GRAPH_EDGE[st] })
-    )
-  )
+  // Arrowheads are polygons in user units (not SVG <marker>s, whose size and anchor follow
+  // stroke-width and break under non-scaling-stroke / scaled viewBoxes).
+  const arrowLen = 8
+  const arrows = routes.map((r) => {
+    const tip = r.pts[r.pts.length - 1]
+    let prev = r.pts[r.pts.length - 2]
+    for (let j = r.pts.length - 3; j >= 0 && Math.hypot(tip.x - prev.x, tip.y - prev.y) < 1; j--) prev = r.pts[j]
+    const dx = tip.x - prev.x
+    const dy = tip.y - prev.y
+    const len = Math.hypot(dx, dy) || 1
+    const ux = dx / len
+    const uy = dy / len
+    const bx = tip.x - ux * arrowLen
+    const by = tip.y - uy * arrowLen
+    const half = arrowLen * 0.46
+    const p1 = `${(bx - uy * half).toFixed(2)},${(by + ux * half).toFixed(2)}`
+    const p2 = `${(bx + uy * half).toFixed(2)},${(by - ux * half).toFixed(2)}`
+    return {
+      key: 'a' + r.key,
+      points: `${tip.x.toFixed(2)},${tip.y.toFixed(2)} ${p1} ${p2}`,
+      fill: GRAPH_EDGE[r.style],
+    }
+  })
   return h(
     'div',
     { className: 'a2-col', style: { gap: 0 } },
@@ -1323,7 +1329,6 @@ R.NodeGraph = (c) => {
           'aria-label': c.caption || 'node graph',
           style: { width: '100%', maxWidth: viewW, height: 'auto', margin: '0 auto' },
         },
-        h('defs', null, markers),
         routes.map((r) =>
           h('path', {
             key: r.key,
@@ -1332,9 +1337,9 @@ R.NodeGraph = (c) => {
             stroke: GRAPH_EDGE[r.style],
             strokeLinejoin: 'round',
             strokeLinecap: 'round',
-            markerEnd: `url(#a2-ar-${GRAPH_ARROW[r.style]})`,
           })
         ),
+        arrows.map((a) => h('polygon', { key: a.key, points: a.points, fill: a.fill })),
         labels.map((l) =>
           h(
             'text',
