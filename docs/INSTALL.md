@@ -25,7 +25,7 @@ Pick one:
 hermes plugins install blackkcold/hermes-a2ui
 
 # pin a release
-hermes plugins install blackkcold/hermes-a2ui@v0.7.0
+hermes plugins install blackkcold/hermes-a2ui@v0.7.4
 
 # or a dev checkout, symlinked so edits are live
 ln -sfn ~/work/hermes-a2ui ~/.hermes/plugins/hermes-a2ui
@@ -53,7 +53,7 @@ On the machine running Hermes Desktop:
 
 ```bash
 mkdir -p ~/.hermes/desktop-plugins/hermes-a2ui
-curl -fsSL https://raw.githubusercontent.com/blackkcold/hermes-a2ui/v0.7.0/desktop/plugin.js \
+curl -fsSL https://raw.githubusercontent.com/blackkcold/hermes-a2ui/v0.7.4/desktop/plugin.js \
   -o ~/.hermes/desktop-plugins/hermes-a2ui/plugin.js
 shasum -a 256 ~/.hermes/desktop-plugins/hermes-a2ui/plugin.js   # compare with the repo file
 ```
@@ -96,11 +96,11 @@ or check *Capabilities → Plugins → Hermes A2UI*.
 
 ```bash
 # gateway half
-hermes plugins install blackkcold/hermes-a2ui@v0.7.0      # or: git -C ~/work/hermes-a2ui pull
+hermes plugins install blackkcold/hermes-a2ui@v0.7.4      # or: git -C ~/work/hermes-a2ui pull
 hermes plugins doctor hermes-a2ui
 
 # desktop half (app machine)
-curl -fsSL https://raw.githubusercontent.com/blackkcold/hermes-a2ui/v0.7.0/desktop/plugin.js \
+curl -fsSL https://raw.githubusercontent.com/blackkcold/hermes-a2ui/v0.7.4/desktop/plugin.js \
   -o ~/.hermes/desktop-plugins/hermes-a2ui/plugin.js     # then ⌘K → Reload desktop plugins
 ```
 

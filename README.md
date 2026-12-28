@@ -7,7 +7,7 @@ agent to answer with a real interface instead of a paragraph.
 > sends JSON only, the plugin validates it and draws it with the app's own components, and the
 > same surface still reads as Markdown on every other surface.
 
-Status: **v0.7.0** — both halves work end to end. The gateway half validates, stores and renders
+Status: **v0.7.4** — both halves work end to end. The gateway half validates, stores and renders
 Markdown; the desktop half registers `::a2ui{id="…"}` and draws all 17 components with the host's
 tokens (`desktop/plugin.js`, ~61 KB, zero dependencies), fed by the
 `plugin.hermes-a2ui.board` RPC over the gateway socket (REST fallback).
