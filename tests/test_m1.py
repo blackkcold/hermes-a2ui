@@ -79,6 +79,25 @@ class ValidateContract(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertTrue(any(e["path"] == "catalogId" for e in result["errors"]))
 
+    def test_surface_style_enum(self) -> None:
+        spec = load(GOOD[0])
+        spec["style"] = "dashboard"
+        self.assertTrue(validate_mod.validate(spec)["ok"])
+        spec["style"] = "retro"
+        result = validate_mod.validate(spec)
+        self.assertFalse(result["ok"])
+        self.assertTrue(any(e["path"] == "style" for e in result["errors"]), result["errors"])
+
+    def test_stat_delta_tone_enum(self) -> None:
+        spec = {"version": "1.0", "catalogId": "hermes-a2ui/1", "surfaceId": "x", "root": "a",
+                "components": [{"id": "a", "component": "Stat", "label": "L", "value": "1",
+                                "delta": "+1", "deltaTone": "warn"}]}
+        self.assertTrue(validate_mod.validate(spec)["ok"])
+        spec["components"][0]["deltaTone"] = "loud"
+        result = validate_mod.validate(spec)
+        self.assertFalse(result["ok"])
+        self.assertTrue(any(e["path"] == "a.deltaTone" for e in result["errors"]), result["errors"])
+
 
 class MarkdownFallback(unittest.TestCase):
     def test_golden(self) -> None:

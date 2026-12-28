@@ -7,11 +7,10 @@ agent to answer with a real interface instead of a paragraph.
 > sends JSON only, the plugin validates it and draws it with the app's own components, and the
 > same surface still reads as Markdown on every other surface.
 
-Status: **M2** — both halves work. The gateway half validates, stores and renders Markdown; the
-desktop half registers `::a2ui{id="…"}` and draws all 17 components with the host's tokens
-(`desktop/plugin.js`, ~43 KB, zero dependencies), fed by `plugin.hermes-a2ui.board` over the
-gateway socket (REST fallback).
-Next: M3 (in-place revision on re-present, missed-directive fallback hook).
+Status: **v0.7.0** — both halves work end to end. The gateway half validates, stores and renders
+Markdown; the desktop half registers `::a2ui{id="…"}` and draws all 17 components with the host's
+tokens (`desktop/plugin.js`, ~52 KB, zero dependencies), fed by the
+`plugin.hermes-a2ui.board` RPC over the gateway socket (REST fallback).
 The component set comes from a 154-scenario survey across four domains — see
 [`docs/RESEARCH-scenarios.md`](docs/RESEARCH-scenarios.md).
 
@@ -24,6 +23,21 @@ The component set comes from a 154-scenario survey across four domains — see
 | Hermes Desktop / Webapp | an inline native panel — theme, type size and number format follow the host |
 | CLI / TUI | a Markdown table, never a raw directive |
 | Messaging (WeChat, push) | the same Markdown text |
+
+### Surface style presets
+
+The surface envelope takes an optional `style`:
+
+| `style` | Look | When |
+|---|---|---|
+| `compact` (default) | accent-tinted cards, hairline headers, tight rhythm; KPI stats auto-row inside a Card; card-only columns become a 2-column grid on wide surfaces | dense reports |
+| `tonal` | same palette, more air: larger radius, padding, 28px numbers | friendly summaries |
+| `dashboard` | uppercase micro labels, tabular monospace figures, 30px numbers, thin borders, zebra tables | ops / metrics |
+
+Component-level extras: `Stat.deltaTone` colours the delta explicitly (`ok|warn|danger|muted`);
+`Timeline` items accept an optional `badge`; tables over 10 rows scroll with a sticky header and
+edge fades when they also overflow horizontally; `NodeGraph` handles LR direction, parallel edges
+and self loops.
 
 ## Non-goals (deliberately not built)
 

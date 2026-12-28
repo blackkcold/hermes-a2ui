@@ -52,12 +52,13 @@ const CSS = `
 .a2-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .a2-col-s{gap:5px}
 .a2-col-l{gap:13px}
+.a2-col.is-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .a2-row{display:flex;gap:10px;align-items:stretch;min-width:0}
 .a2-row-wrap{flex-wrap:wrap}
 .a2-cell{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
 .a2-cell>*{flex:1 1 auto;min-width:0}
 .a2-cell-fixed{flex:0 0 auto;min-width:0}
-.a2-card{display:flex;flex-direction:column;gap:8px;padding:11px 13px;border-radius:16px;background:color-mix(in srgb,var(--ui-accent) 5%,color-mix(in srgb,var(--ui-text-primary) 3%,transparent));border:none;min-width:0}
+.a2-card{display:flex;flex-direction:column;gap:8px;padding:11px 13px;border-radius:16px;background:color-mix(in srgb,var(--ui-accent) 6%,color-mix(in srgb,var(--ui-text-primary) 4%,transparent));border:none;min-width:0}
 .a2-card-head{display:flex;align-items:baseline;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--ui-accent) 8%,var(--ui-stroke-quaternary))}
 .a2-card-title{font-size:12.5px;font-weight:600;color:var(--ui-text-secondary);letter-spacing:0.005em}
 .a2-card-sub{font-size:11.5px;color:var(--ui-text-tertiary);margin-left:8px}
@@ -80,7 +81,12 @@ const CSS = `
 .a2-list.is-dense{gap:3px;font-size:12.5px}
 .a2-list li{overflow-wrap:anywhere}
 .a2-list li::marker{color:var(--ui-text-quaternary)}
-.a2-table-wrap{overflow-x:auto;min-width:0}
+.a2-table-wrap{overflow-x:auto;min-width:0;position:relative}
+.a2-table-wrap.is-tall{max-height:340px;overflow-y:auto}
+.a2-table-wrap.is-tall thead th{position:sticky;top:0;z-index:1;background:var(--ui-bg-elevated)}
+.a2-table-wrap.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,white 18px);mask-image:linear-gradient(to right,transparent,white 18px)}
+.a2-table-wrap.fade-r{-webkit-mask-image:linear-gradient(to left,transparent,white 18px);mask-image:linear-gradient(to left,transparent,white 18px)}
+.a2-table-wrap.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,white 18px,white calc(100% - 18px),transparent);mask-image:linear-gradient(to right,transparent,white 18px,white calc(100% - 18px),transparent)}
 .a2-table-caption{font-size:11.5px;color:var(--ui-text-tertiary);margin-bottom:4px}
 .a2-table{border-collapse:collapse;width:100%;font-size:12.5px}
 .a2-table th{font-size:11px;font-weight:500;color:var(--ui-text-tertiary);text-align:left;padding:0 8px 5px;border-bottom:1px solid var(--ui-stroke-secondary);white-space:nowrap;letter-spacing:0.02em}
@@ -132,7 +138,8 @@ const CSS = `
 .a2-tl-rail{width:12px;flex:0 0 12px;display:flex;flex-direction:column;align-items:center}
 .a2-tl-dot{width:8px;height:8px;border-radius:999px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
 .a2-tl-span{width:8px;height:8px;border-radius:2.5px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
-.a2-tl-line{flex:1;width:1px;background:var(--ui-stroke-secondary);margin:4px 0}
+.a2-tl-line{flex:1;width:1px;background:color-mix(in srgb,var(--tone) 38%,var(--ui-stroke-tertiary));margin:4px 0}
+.a2-tl-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .a2-tl-body{flex:1;min-width:0;padding-bottom:12px}
 .a2-tl-label{font-size:13px;overflow-wrap:anywhere}
 .a2-tl-note{font-size:11.5px;color:var(--ui-text-tertiary)}
@@ -179,6 +186,31 @@ const CSS = `
 .a2-steps.is-h .a2-step-body{padding:7px 14px 0 0}
 .a2-table td.is-wide{max-width:520px}
 }
+@container a2 (min-width:760px){
+.a2-col.is-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.a2-surface.style-tonal{gap:14px;padding:16px;border-radius:22px;font-size:13.5px}
+.a2-surface.style-tonal .a2-card{padding:14px 18px;border-radius:18px;gap:12px}
+.a2-surface.style-tonal .a2-card-title{font-size:13.5px}
+.a2-surface.style-tonal .a2-stat-value{font-size:28px}
+.a2-surface.style-tonal .a2-seg{padding:4px}
+.a2-surface.style-tonal .a2-seg-btn{padding:5px 14px}
+.a2-surface.style-tonal .a2-callout{padding:12px 15px;border-radius:16px}
+.a2-surface.style-dashboard{gap:12px}
+.a2-surface.style-dashboard .a2-card{border:1px solid var(--ui-stroke-tertiary);border-radius:8px;background:transparent;padding:10px 12px}
+.a2-surface.style-dashboard .a2-card-head{border-bottom:none;padding-bottom:0}
+.a2-surface.style-dashboard .a2-card-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ui-text-tertiary)}
+.a2-surface.style-dashboard .a2-caption,.a2-surface.style-dashboard .a2-table-caption{text-transform:uppercase;letter-spacing:.07em;font-size:10.5px}
+.a2-surface.style-dashboard .a2-stat-label{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
+.a2-surface.style-dashboard .a2-stat-value{font-size:30px}
+.a2-surface.style-dashboard .a2-tl-when,.a2-surface.style-dashboard .a2-xaxis,.a2-surface.style-dashboard .a2-yaxis span{font-family:${MONO}}
+.a2-surface.style-dashboard .a2-badge{border-radius:4px;font-weight:600}
+.a2-surface.style-dashboard .a2-table th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
+.a2-surface.style-dashboard .a2-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ui-text-primary) 2.5%,transparent)}
+.a2-surface.style-dashboard .a2-step-dot{border-radius:6px}
+.a2-surface.style-dashboard .a2-seg{border-radius:6px}
+.a2-surface.style-dashboard .a2-seg-btn{border-radius:4px}
+.a2-surface.style-dashboard .a2-callout{border-radius:6px}
 `
 
 /* ---------- helpers ---------- */
@@ -221,8 +253,12 @@ R.Text = (c) => {
   return h('div', { className: 'a2-text' + (cls ? ' ' + cls : ''), style: c.tone ? { color: hue[c.tone] } : undefined }, str(c.text))
 }
 
-R.Column = (c, byId, depth) =>
-  h('div', { className: 'a2-col' + (GAP_CLASS[c.gap] ?? '') }, kids(c.children, byId, depth))
+R.Column = (c, byId, depth) => {
+  // A column made only of cards is a card grid: two columns once the surface is wide enough.
+  const comps = (c.children || []).map((id) => byId.get(id)).filter(Boolean)
+  const grid = comps.length >= 2 && comps.every((k) => k.component === 'Card')
+  return h('div', { className: 'a2-col' + (GAP_CLASS[c.gap] ?? '') + (grid ? ' is-grid' : '') }, kids(c.children, byId, depth))
+}
 
 R.Row = (c, byId, depth) =>
   h(
@@ -333,7 +369,7 @@ R.Stat = (c) =>
       { className: 'a2-stat-row' },
       h('span', { className: 'a2-stat-value', style: c.tone ? { color: hue[c.tone] } : undefined }, str(c.value)),
       c.unit ? h('span', { className: 'a2-stat-unit' }, str(c.unit)) : null,
-      c.delta ? h('span', { className: 'a2-stat-delta' }, str(c.delta)) : null
+      c.delta ? h('span', { className: 'a2-stat-delta', style: c.deltaTone ? { color: hue[c.deltaTone] || undefined } : undefined }, str(c.delta)) : null
     ),
     c.note ? h('div', { className: 'a2-stat-note' }, str(c.note)) : null
   )
@@ -370,6 +406,36 @@ function bestCells(cols, rows) {
   return best
 }
 
+function TableWrap({ tall, children }) {
+  const ref = useRef(null)
+  const [fade, setFade] = useState({ l: false, r: false })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const l = el.scrollLeft > 1
+      const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+      setFade((prev) => (prev.l === l && prev.r === r ? prev : { l, r }))
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+    if (ro) ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      if (ro) ro.disconnect()
+    }
+  }, [])
+  return h(
+    'div',
+    {
+      ref,
+      className: 'a2-table-wrap' + (tall ? ' is-tall' : '') + (fade.l ? ' fade-l' : '') + (fade.r ? ' fade-r' : ''),
+    },
+    children
+  )
+}
+
 R.Table = (c) => {
   const cols = c.columns || []
   const rows = c.rows || []
@@ -380,8 +446,8 @@ R.Table = (c) => {
     { className: 'a2-col', style: { gap: 0 } },
     c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
     h(
-      'div',
-      { className: 'a2-table-wrap' },
+      TableWrap,
+      { tall: rows.length > 10 },
       h(
         'table',
         { className: 'a2-table' + (c.dense ? ' is-dense' : '') },
@@ -764,7 +830,18 @@ R.Timeline = (c) => {
           h(
             'div',
             { className: 'a2-tl-body' },
-            h('div', { className: 'a2-tl-label' }, str(item.label)),
+            h(
+              'div',
+              { className: 'a2-tl-row' },
+              h('div', { className: 'a2-tl-label' }, str(item.label)),
+              item.badge
+                ? h(
+                    'span',
+                    { className: 'a2-badge', style: { color: hue[item.tone] || hue.neutral, background: tint(item.tone, 14) } },
+                    str(item.badge)
+                  )
+                : null
+            ),
             item.note ? h('div', { className: 'a2-tl-note' }, str(item.note)) : null
           )
         )
@@ -850,7 +927,7 @@ const GRAPH_ARROW = { normal: 'n', blocked: 'b', accent: 'a' }
 function graphBoxes(nodes, LR) {
   const rankOf = (n) => (Number.isFinite(n.rank) ? n.rank : 0)
   const ranks = [...new Set(nodes.map(rankOf))].sort((a, b) => a - b)
-  const gap = LR ? 44 : 28
+  const gap = LR ? 64 : 34
   const crossGap = 12
   const size = new Map()
   for (const n of nodes) {
@@ -879,7 +956,7 @@ function graphBoxes(nodes, LR) {
   return { boxes, width: Math.ceil(LR ? cursor - gap : maxSpan), height: Math.ceil(LR ? maxSpan : cursor - gap) }
 }
 
-function graphEdge(e, i, b1, b2, LR) {
+function graphEdge(e, i, b1, b2, LR, off = 0) {
   if (!b1 || !b2) return null
   const style = e.style === 'blocked' ? 'blocked' : e.style === 'accent' ? 'accent' : 'normal'
   if (LR) {
@@ -889,15 +966,22 @@ function graphEdge(e, i, b1, b2, LR) {
       const x1 = b1.x + b1.w
       const x2 = b2.x
       const c = Math.max(18, (x2 - x1) / 2)
-      return { d: `M${x1} ${y1} C${x1 + c} ${y1} ${x2 - c} ${y2} ${x2} ${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2, style }
+      return {
+        d: `M${x1} ${y1} C${x1 + c} ${y1 + off} ${x2 - c} ${y2 + off} ${x2} ${y2}`,
+        mx: (x1 + x2) / 2,
+        my: (y1 + y2) / 2 + off,
+        style,
+      }
     }
-    const bulge = 20 + (i % 2) * 10
+    const bulge = 20 + (i % 2) * 10 + Math.abs(off)
     const x1 = b1.x + b1.w
     const x2 = b2.x + b2.w
     return {
       d: `M${x1} ${y1} C${x1 + bulge} ${y1} ${x1 + bulge} ${y2} ${x2 + bulge} ${y2} L${x2} ${y2}`,
-      mx: Math.max(x1, x2) + bulge - 8,
+      mx: Math.max(x1, x2) + bulge + 5,
       my: (y1 + y2) / 2,
+      anchor: 'start',
+      reach: Math.max(x1, x2) + bulge,
       style,
     }
   }
@@ -907,7 +991,12 @@ function graphEdge(e, i, b1, b2, LR) {
     const y1 = b1.y + b1.h
     const y2 = b2.y
     const c = Math.max(14, (y2 - y1) / 2)
-    return { d: `M${x1} ${y1} C${x1} ${y1 + c} ${x2} ${y2 - c} ${x2} ${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2, style }
+    return {
+      d: `M${x1} ${y1} C${x1 + off} ${y1 + c} ${x2 + off} ${y2 - c} ${x2} ${y2}`,
+      mx: (x1 + x2) / 2 + off,
+      my: (y1 + y2) / 2,
+      style,
+    }
   }
   if (Math.abs(b2.y - b1.y) < 1) {
     const right = b2.x > b1.x
@@ -916,17 +1005,41 @@ function graphEdge(e, i, b1, b2, LR) {
     const sy = b1.y + b1.h / 2
     const ey = b2.y + b2.h / 2
     const cx = (sx + ex) / 2
-    return { d: `M${sx} ${sy} C${cx} ${sy} ${cx} ${ey} ${ex} ${ey}`, mx: cx, my: sy - 5, style }
+    return {
+      d: `M${sx} ${sy} C${cx} ${sy + off} ${cx} ${ey + off} ${ex} ${ey}`,
+      mx: cx,
+      my: sy - 5 + off,
+      style,
+    }
   }
-  const bulge = 24 + (i % 2) * 10
+  const bulge = 24 + (i % 2) * 10 + Math.abs(off)
   const sx = b1.x + b1.w
   const sy = b1.y + b1.h / 2
   const ex = b2.x + b2.w
   const ey = b2.y + b2.h / 2
   return {
     d: `M${sx} ${sy} C${sx + bulge} ${sy} ${ex + bulge} ${ey} ${ex} ${ey}`,
-    mx: Math.max(sx, ex) + bulge - 10,
+    mx: Math.max(sx, ex) + bulge + 5,
     my: (sy + ey) / 2,
+    anchor: 'start',
+    reach: Math.max(sx, ex) + bulge,
+    style,
+  }
+}
+
+/** A self edge: a loop out of the node's right side and back into it. */
+function graphSelfLoop(e, b) {
+  const style = e.style === 'blocked' ? 'blocked' : e.style === 'accent' ? 'accent' : 'normal'
+  const x = b.x + b.w
+  const y1 = b.y + b.h * 0.2
+  const y2 = b.y + b.h * 0.8
+  const k = 30
+  return {
+    d: `M${x} ${y1} C${x + k} ${y1 - 12} ${x + k} ${y2 + 12} ${x} ${y2}`,
+    mx: x + k + 4,
+    my: b.y + b.h / 2,
+    anchor: 'start',
+    reach: x + k,
     style,
   }
 }
@@ -942,15 +1055,34 @@ R.NodeGraph = (c) => {
     sub: n.sub ? fitLabel(n.sub, 184, 11) : n.sub,
   }))
   const { boxes, width, height } = graphBoxes(shown, LR)
+  const pairTotal = new Map()
+  for (const e of edges) {
+    const k = [e.from, e.to].sort().join('|')
+    pairTotal.set(k, (pairTotal.get(k) || 0) + 1)
+  }
+  const pairSeen = new Map()
   const paths = edges
     .map((e, i) => {
       const b1 = boxes.get(e.from)
       const b2 = boxes.get(e.to)
-      if (!b1 || !b2 || (b1.x === b2.x && b1.y === b2.y)) return null
-      const p = graphEdge(e, i, b1, b2, LR)
+      if (!b1 || !b2) return null
+      const pairKey = [e.from, e.to].sort().join('|')
+      const slot = pairSeen.get(pairKey) || 0
+      pairSeen.set(pairKey, slot + 1)
+      const off = (slot - ((pairTotal.get(pairKey) || 1) - 1) / 2) * 22
+      const p = e.from === e.to ? graphSelfLoop(e, b1) : graphEdge(e, i, b1, b2, LR, off)
       return p ? { ...p, key: 'e' + i, label: e.label ? fitLabel(e.label, 90, 10.5) : '' } : null
     })
     .filter(Boolean)
+  // Room on the right for back-edge bulges, self loops and their labels.
+  let rightExtent = width + 8
+  for (const p of paths) {
+    const half = p.anchor === 'start' ? estimateText(p.label || '', 10.5) : estimateText(p.label || '', 10.5) / 2
+    rightExtent = Math.max(rightExtent, p.reach || 0, p.mx + half)
+  }
+  const padY = 8
+  const viewW = Math.ceil(rightExtent + 8)
+  const viewH = height + padY
   const markers = Object.keys(GRAPH_EDGE).map((st) =>
     h(
       'marker',
@@ -977,10 +1109,10 @@ R.NodeGraph = (c) => {
       h(
         'svg',
         {
-          viewBox: `0 0 ${width} ${height}`,
+          viewBox: `0 0 ${viewW} ${viewH}`,
           role: 'img',
           'aria-label': c.caption || 'node graph',
-          style: { width: '100%', maxWidth: width, height: 'auto', margin: '0 auto' },
+          style: { width: '100%', maxWidth: viewW, height: 'auto', margin: '0 auto' },
         },
         h('defs', null, markers),
         paths.map((p) =>
@@ -997,7 +1129,7 @@ R.NodeGraph = (c) => {
           .map((p) =>
             h(
               'text',
-              { key: 'l' + p.key, className: 'a2-graph-label', x: p.mx, y: p.my, textAnchor: 'middle', dominantBaseline: 'central' },
+              { key: 'l' + p.key, className: 'a2-graph-label', x: p.mx, y: p.my, textAnchor: p.anchor || 'middle', dominantBaseline: 'central' },
               p.label
             )
           ),
@@ -1059,11 +1191,14 @@ R.NodeGraph = (c) => {
 
 /* ---------- board shell ---------- */
 
+const SURFACE_STYLES = new Set(['compact', 'tonal', 'dashboard'])
+
 export function BoardView({ record }) {
   const surface = record?.surface || {}
   const byId = new Map((surface.components || []).map((c) => [c.id, c]))
   const body = node(surface.root, byId, 0)
-  return h('div', { className: 'a2-surface' }, h('style', null, CSS), body || h('div', { className: 'a2-muted' }, 'empty board'))
+  const style = SURFACE_STYLES.has(surface.style) ? ' style-' + surface.style : ''
+  return h('div', { className: 'a2-surface' + style }, h('style', null, CSS), body || h('div', { className: 'a2-muted' }, 'empty board'))
 }
 
 // Boards come from the gateway half. The gateway socket (host.request) is authenticated on

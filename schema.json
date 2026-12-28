@@ -28,6 +28,13 @@
       "type": "integer",
       "minimum": 1
     },
+    "style": {
+      "enum": [
+        "compact",
+        "tonal",
+        "dashboard"
+      ]
+    },
     "components": {
       "type": "array",
       "minItems": 1,
@@ -341,6 +348,14 @@
                 "maxLength": 12
               },
               "tone": {
+                "enum": [
+                  "muted",
+                  "ok",
+                  "warn",
+                  "danger"
+                ]
+              },
+              "deltaTone": {
                 "enum": [
                   "muted",
                   "ok",

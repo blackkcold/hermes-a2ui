@@ -9,6 +9,11 @@
     "maxBoardBytes": 65536,
     "keepRevisions": 3
   },
+  "surface": {
+    "fields": {
+      "style": {"enum": ["compact", "tonal", "dashboard"]}
+    }
+  },
   "components": {
     "Text": {
       "required": ["text"],
@@ -76,6 +81,7 @@
         "unit": {"type": "string", "maxChars": 4},
         "delta": {"type": "string", "maxChars": 12},
         "tone": {"enum": ["muted", "ok", "warn", "danger"]},
+        "deltaTone": {"enum": ["muted", "ok", "warn", "danger"]},
         "note": {"type": "string", "maxChars": 32}
       }
     },

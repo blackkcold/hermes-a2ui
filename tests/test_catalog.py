@@ -45,6 +45,9 @@ class CatalogContract(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_schema_exposes_surface_style(self) -> None:
+        self.assertEqual(SCHEMA["properties"]["style"], {"enum": ["compact", "tonal", "dashboard"]})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -87,6 +87,7 @@ const MARKERS = {
     '发版状态',
     '流程',
   ],
+  'graph-lr.json': ['校验流水线', '审计日志'],
 }
 
 let total = 0
@@ -117,8 +118,32 @@ for (const file of specs) {
     assert.ok(html.includes('<svg'), 'TrendLine must render an svg')
     assert.ok(html.includes('<path'), 'TrendLine must render a path')
     assert.ok(html.includes('stroke-dasharray'), 'baseline dashed line missing')
+    // timeline badge and the stat delta tone reach the DOM
+    assert.ok(html.includes('a2-tl-row'), 'timeline row wrapper missing')
+    assert.ok(html.includes('已投递'), 'timeline badge missing')
+    assert.ok(/a2-stat-delta" style="color:/.test(html), 'stat deltaTone colour missing')
+  }
+  if (file === 'graph-lr.json') {
+    assert.ok(html.includes('style-dashboard'), 'surface style preset not applied')
+    assert.ok(html.includes('marker-end'), 'graph edges need arrowheads')
   }
 }
+
+// 6. structural rules: card-only Column -> grid; Card of Stats -> KPI row
+const mini = {
+  version: '1.0', catalogId: 'hermes-a2ui/1', surfaceId: 'mini', root: 'col',
+  components: [
+    { id: 'col', component: 'Column', children: ['c1', 'c2'] },
+    { id: 'c1', component: 'Card', title: 'A', children: ['s1', 's2'] },
+    { id: 's1', component: 'Stat', label: 'L', value: '1' },
+    { id: 's2', component: 'Stat', label: 'M', value: '2' },
+    { id: 'c2', component: 'Card', title: 'B', children: ['t'] },
+    { id: 't', component: 'Text', text: 'x' },
+  ],
+}
+const miniHtml = renderToStaticMarkup(jsx(plugin.BoardView, { record: { id: 'mini', revision: 1, surface: mini } }))
+assert.ok(miniHtml.includes('a2-col is-grid'), 'card-only column should become a grid')
+assert.ok(miniHtml.includes('a2-row'), 'card stats should lay out in a row')
 
 fs.rmSync(tmp, { recursive: true, force: true })
 console.log(`desktop ok · ${specs.length} surfaces · ${total} chars rendered`)

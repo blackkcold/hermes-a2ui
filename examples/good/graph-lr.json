@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "catalogId": "hermes-a2ui/1",
+  "surfaceId": "graph-lr",
+  "root": "root",
+  "style": "dashboard",
+  "components": [
+    {"id": "root", "component": "Column", "children": ["title", "graph"]},
+    {"id": "title", "component": "Text", "text": "校验流水线（LR 方向 · 并行边 · 自环）", "variant": "h2"},
+    {"id": "graph", "component": "NodeGraph", "direction": "LR", "caption": "校验流水线",
+      "nodes": [
+        {"id": "in", "label": "输入", "rank": 0, "shape": "terminal", "sub": "webhook"},
+        {"id": "chk", "label": "校验", "rank": 1, "shape": "decision", "sub": "规则集"},
+        {"id": "out", "label": "输出", "rank": 2, "sub": "12 条"},
+        {"id": "audit", "label": "审计日志", "rank": 2, "shape": "store"}
+      ],
+      "edges": [
+        {"from": "in", "to": "chk"},
+        {"from": "chk", "to": "out", "label": "通过"},
+        {"from": "chk", "to": "out", "label": "补全", "style": "accent"},
+        {"from": "chk", "to": "audit", "label": "留痕"},
+        {"from": "audit", "to": "audit", "label": "轮转"},
+        {"from": "audit", "to": "chk", "label": "反查", "style": "blocked"}
+      ]}
+  ]
+}

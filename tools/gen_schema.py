@@ -90,6 +90,8 @@ def build() -> dict:
             "surfaceId": {"type": "string", "minLength": 1},
             "root": {"type": "string", "minLength": 1},
             "revision": {"type": "integer", "minimum": 1},
+            **({"style": _field_schema(catalog["surface"]["fields"]["style"])}
+               if catalog.get("surface", {}).get("fields", {}).get("style") else {}),
             "components": {"type": "array", "minItems": 1,
                            "maxItems": catalog["limits"]["maxComponents"],
                            "items": {"oneOf": variants}},

@@ -239,6 +239,8 @@ def _timeline(comp, by_id, seen) -> list[str]:
         line = f"- {when} — {item.get('label', '')}" if when else f"- {item.get('label', '')}"
         if item.get("note"):
             line += f" ({item['note']})"
+        if item.get("badge"):
+            line += f" [{item['badge']}]"
         lines.append(line)
     return [_caption(comp, "\n".join(lines))] if lines else []
 

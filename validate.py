@@ -73,6 +73,11 @@ def _envelope(surface: dict) -> list[dict]:
         out.append(_e("surfaceId", "surfaceId must be a lowercase slug (a-z0-9_-)"))
     if not isinstance(surface.get("root"), str):
         out.append(_e("root", "root must be a component id"))
+    style = surface.get("style")
+    if style is not None:
+        allowed = CATALOG.get("surface", {}).get("fields", {}).get("style", {}).get("enum", [])
+        if style not in allowed:
+            out.append(_e("style", f"style must be one of {allowed}, got {style!r}"))
     size = len(json.dumps(surface, ensure_ascii=False).encode("utf-8"))
     if size > LIMITS["maxBoardBytes"]:
         out.append(_e("", f"surface is {size} bytes, limit {LIMITS['maxBoardBytes']}"))

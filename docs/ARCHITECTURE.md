@@ -27,8 +27,8 @@ Fallbacks and robustness:
 | components in the catalog | 17 |
 | tools | 2 (`a2ui_present`, `a2ui_guide`) |
 | transcript directive | 1 (`::a2ui{id="…"}`, ≤64 chars, never a payload) |
-| desktop half | ≤48 KB, single ESM, zero dependencies (43 KB today) |
-| code | ≤1500 lines (gateway ~500 / desktop ~600 / tests ~400) |
+| desktop half | ≤64 KB, single ESM, zero dependencies (52 KB today) |
+| code | ≤2800 lines (gateway ~850 / desktop ~1250 / tests ~650) |
 | storage | ≤64 KB per board, 3 revisions |
 | surface limits | 60 components · depth 32 · table 12 cols × 500 rows · text 1200 chars |
 | processes / cron / network | 0 / 0 / 0 |
@@ -55,6 +55,16 @@ capped at 3, nothing else on disk.
   two columns, wide table cells breathe. Narrow (≤520px): rows stack, those same components fall
   back to the vertical arrangement, BarSeries/Bar labels shrink. No JS measurement, no layout
   shift; browsers without container queries simply get the vertical default.
+- Structural conveniences: a Card holding 2+ Stats renders them as an equal-width KPI row; a
+  Column made only of Cards becomes a 2-column grid once the surface is ≥760px; tables with more
+  than 10 rows get a 340px scroll box with a sticky header, and any horizontally scrolling table
+  fades at the clipped edge (scroll listener toggles `fade-l` / `fade-r`).
+- Surface presets: `surface.style` ∈ `compact` (default), `tonal`, `dashboard`; each is a small
+  CSS override block on `.a2-surface.style-*`, whitelisted in `BoardView`.
+- Component extras: `Stat.deltaTone` colours the delta; `Timeline` items may carry a `badge`
+  (also rendered in the Markdown fallback); `NodeGraph` draws parallel edges with offset control
+  points, self loops, back edges with their own label anchors, and sizes the viewBox to the
+  right-most curve/label.
 - Charts: `TrendLine` draws a responsive plot (percent coordinates, `vector-effect:
   non-scaling-stroke`) with round-number y ticks + gridlines in an HTML gutter, optional x labels
   from `labels`, band/baseline, clipped series and single-point dots — nothing overflows the
@@ -67,6 +77,8 @@ capped at 3, nothing else on disk.
 - `tests/desktop/run.mjs` renders every example surface through `react-dom/server` against a
   stubbed SDK; `tests/desktop/preview.mjs` writes standalone pages with the host's tokens for
   a headless overflow check at 960 / 750 / 480 px in both themes.
+- `examples/good/*.json` are the reference surfaces; `examples/bad/*.json` each trigger one
+  documented validation error. Every good surface has a Markdown golden under `tests/golden/`.
 
 ## Milestones
 

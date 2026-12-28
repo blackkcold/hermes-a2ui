@@ -7,7 +7,7 @@
     {"id": "root", "component": "Column", "children": ["title", "card", "row", "tabs", "div", "list", "table", "callout", "bar", "trend", "bars", "timeline", "steps", "graph", "esc"]},
     {"id": "title", "component": "Text", "text": "全组件样板（17 / 17）", "variant": "h2"},
     {"id": "card", "component": "Card", "title": "主机概况", "subtitle": "kitchen sink", "children": ["s1", "s2"]},
-    {"id": "s1", "component": "Stat", "label": "磁盘 /", "value": "23", "unit": "G", "delta": "+1.2 G", "tone": "warn", "note": "余 15 G"},
+    {"id": "s1", "component": "Stat", "label": "磁盘 /", "value": "23", "unit": "G", "delta": "+1.2 G", "tone": "warn", "deltaTone": "warn", "note": "余 15 G"},
     {"id": "s2", "component": "Stat", "label": "负载 1m", "value": "0.42", "tone": "ok"},
     {"id": "row", "component": "Row", "gap": "s", "wrap": true, "children": ["b1", "b2", "b3"]},
     {"id": "b1", "component": "Badge", "text": "正常", "tone": "ok"},
@@ -49,7 +49,7 @@
       ]},
     {"id": "timeline", "component": "Timeline", "caption": "今天",
       "items": [
-        {"at": "09:00", "label": "早报投递", "tone": "ok"},
+        {"at": "09:00", "label": "早报投递", "tone": "ok", "badge": "已投递"},
         {"start": "10:00", "end": "11:30", "kind": "span", "label": "巡检窗口", "note": "含补丁", "tone": "info"},
         {"at": "12:00", "label": "复盘"}
       ]},
