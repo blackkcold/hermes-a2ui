@@ -924,124 +924,263 @@ const GRAPH_EDGE = {
 }
 const GRAPH_ARROW = { normal: 'n', blocked: 'b', accent: 'a' }
 
-function graphBoxes(nodes, LR) {
+const GRAPH_GAP = { LR: 116, TB: 60 }
+const GRAPH_CROSS = 16
+const GRAPH_LANES = [0.38, 0.56, 0.46, 0.62, 0.42, 0.58]
+
+const num = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
+
+/** Layered box placement. Uniform node width keeps a flowchart looking like a grid. */
+function graphLayout(nodes, LR) {
   const rankOf = (n) => (Number.isFinite(n.rank) ? n.rank : 0)
   const ranks = [...new Set(nodes.map(rankOf))].sort((a, b) => a - b)
-  const gap = LR ? 64 : 34
-  const crossGap = 12
-  const size = new Map()
-  for (const n of nodes) {
-    const lw = estimateText(n.label || n.id, 13)
-    const sw = n.sub ? estimateText(n.sub, 11) : 0
-    size.set(n.id, { w: Math.round(clamp(Math.max(lw, sw) + 26, 64, 210)), h: n.sub ? 46 : 32 })
-  }
-  const layers = ranks.map((rank) => {
-    const row = nodes.filter((n) => rankOf(n) === rank)
-    const span = row.reduce((s, n) => s + (LR ? size.get(n.id).h : size.get(n.id).w), 0) + crossGap * Math.max(0, row.length - 1)
-    const thick = Math.max(...row.map((n) => (LR ? size.get(n.id).w : size.get(n.id).h)))
-    return { rank, row, span, thick }
-  })
-  const maxSpan = Math.max(...layers.map((l) => l.span))
+  const wide = Math.max(...nodes.map((n) => Math.max(estimateText(n.label || n.id, 13), n.sub ? estimateText(n.sub, 11) : 0)))
+  const W = Math.round(num(wide + 28, 88, 200))
+  const heightOf = (n) => (n.sub ? 48 : 36)
   const boxes = new Map()
+  const rank = new Map(nodes.map((n) => [n.id, rankOf(n)]))
+  const gap = LR ? GRAPH_GAP.LR : GRAPH_GAP.TB
+  const groups = ranks.map((r) => nodes.filter((n) => rankOf(n) === r))
+  const spans = groups.map((g) =>
+    g.reduce((s, n) => s + (LR ? heightOf(n) : W), 0) + GRAPH_CROSS * Math.max(0, g.length - 1)
+  )
+  const total = Math.max(...spans)
   let cursor = 0
-  for (const layer of layers) {
-    let cross = (maxSpan - layer.span) / 2
-    for (const n of layer.row) {
-      const { w, h } = size.get(n.id)
-      boxes.set(n.id, LR ? { x: cursor, y: cross, w, h } : { x: cross, y: cursor, w, h })
-      cross += (LR ? h : w) + crossGap
+  groups.forEach((g, gi) => {
+    let cross = (total - spans[gi]) / 2
+    for (const n of g) {
+      const h = heightOf(n)
+      boxes.set(n.id, LR ? { x: cursor, y: cross, w: W, h } : { x: cross, y: cursor, w: W, h })
+      cross += (LR ? h : W) + GRAPH_CROSS
     }
-    cursor += layer.thick + gap
+    cursor += (LR ? W : Math.max(...g.map(heightOf))) + gap
+  })
+  return {
+    boxes,
+    rank,
+    width: Math.ceil(LR ? cursor - gap : total),
+    height: Math.ceil(LR ? total : cursor - gap),
   }
-  return { boxes, width: Math.ceil(LR ? cursor - gap : maxSpan), height: Math.ceil(LR ? maxSpan : cursor - gap) }
 }
 
-function graphEdge(e, i, b1, b2, LR, off = 0) {
-  if (!b1 || !b2) return null
-  const style = e.style === 'blocked' ? 'blocked' : e.style === 'accent' ? 'accent' : 'normal'
-  if (LR) {
-    const y1 = b1.y + b1.h / 2
-    const y2 = b2.y + b2.h / 2
-    if (b2.x > b1.x) {
-      const x1 = b1.x + b1.w
-      const x2 = b2.x
-      const c = Math.max(18, (x2 - x1) / 2)
-      return {
-        d: `M${x1} ${y1} C${x1 + c} ${y1 + off} ${x2 - c} ${y2 + off} ${x2} ${y2}`,
-        mx: (x1 + x2) / 2,
-        my: (y1 + y2) / 2 + off,
-        style,
+/** Orthogonal polyline with rounded corners (r clipped to half the shortest leg). */
+function roundedPath(pts, r = 8) {
+  if (pts.length < 2) return ''
+  let d = `M${pts[0].x} ${pts[0].y}`
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1]
+    const p1 = pts[i]
+    const p2 = pts[i + 1]
+    const a = { x: p1.x - p0.x, y: p1.y - p0.y }
+    const b = { x: p2.x - p1.x, y: p2.y - p1.y }
+    const la = Math.hypot(a.x, a.y) || 1
+    const lb = Math.hypot(b.x, b.y) || 1
+    const rr = Math.min(r, la / 2, lb / 2)
+    const s = { x: p1.x - (a.x / la) * rr, y: p1.y - (a.y / la) * rr }
+    const e = { x: p1.x + (b.x / lb) * rr, y: p1.y + (b.y / lb) * rr }
+    d += ` L${s.x.toFixed(2)} ${s.y.toFixed(2)} Q${p1.x} ${p1.y} ${e.x.toFixed(2)} ${e.y.toFixed(2)}`
+  }
+  const last = pts[pts.length - 1]
+  return `${d} L${last.x} ${last.y}`
+}
+
+/**
+ * Route every edge on its own lane: forward edges elbow inside the rank gap, back edges take a
+ * lane below (LR) or to the right (TB), same-rank edges wrap around, self loops exit the right
+ * side. Labels sharing a gap are packed so they never collide.
+ */
+function labelRect(x, y, w, anchor) {
+  const left = anchor === 'middle' ? x - w / 2 : x
+  return { left, right: left + w, top: y - 6.5, bottom: y + 6.5 }
+}
+
+function labelsCollide(a, b) {
+  return !(a.right + 3 < b.left || a.left - 3 > b.right || a.bottom + 2 < b.top || a.top - 2 > b.bottom)
+}
+
+/** Rectangles of an edge polyline (2px thick) — labels must not sit on another line. */
+function segmentRects(pts) {
+  const out = []
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]
+    const b = pts[i + 1]
+    if (Math.abs(a.y - b.y) < 0.5) {
+      out.push({ left: Math.min(a.x, b.x), right: Math.max(a.x, b.x), top: a.y - 2, bottom: a.y + 2 })
+    } else if (Math.abs(a.x - b.x) < 0.5) {
+      out.push({ left: a.x - 2, right: a.x + 2, top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y) })
+    }
+  }
+  return out
+}
+
+/**
+ * Place a gap label on one of its edge's horizontal runs (longest run first), sliding
+ * sideways until it clears other labels, edges and nodes. Keeps the label tied to its line.
+ */
+function placeLabel(label, placed, obstacles) {
+  const w = estimateText(label.text, 10.5)
+  if (!label.cand) {
+    placed.push(labelRect(label.x, label.y, w, label.anchor))
+    return
+  }
+  const freeAt = (x, y) => {
+    const r = labelRect(x, y, w, 'middle')
+    return !obstacles.some((o) => labelsCollide(r, o)) && !placed.some((p) => labelsCollide(r, p))
+  }
+  const bounds = (c) => {
+    const lo = c.lo + w / 2
+    const hi = Math.max(lo, c.hi - w / 2)
+    return { lo, hi, x0: num(c.pref, lo, hi) }
+  }
+  for (const c of label.cand) {
+    const { lo, hi, x0 } = bounds(c)
+    for (let d = 0; d <= hi - lo; d += 8) {
+      for (const x of d === 0 ? [x0] : [x0 + d, x0 - d]) {
+        if (x < lo || x > hi) continue
+        if (freeAt(x, c.y)) {
+          label.x = x
+          label.y = c.y
+          label.anchor = 'middle'
+          placed.push(labelRect(x, c.y, w, 'middle'))
+          return
+        }
       }
     }
-    const bulge = 20 + (i % 2) * 10 + Math.abs(off)
-    const x1 = b1.x + b1.w
-    const x2 = b2.x + b2.w
-    return {
-      d: `M${x1} ${y1} C${x1 + bulge} ${y1} ${x1 + bulge} ${y2} ${x2 + bulge} ${y2} L${x2} ${y2}`,
-      mx: Math.max(x1, x2) + bulge + 5,
-      my: (y1 + y2) / 2,
-      anchor: 'start',
-      reach: Math.max(x1, x2) + bulge,
-      style,
-    }
   }
-  const x1 = b1.x + b1.w / 2
-  const x2 = b2.x + b2.w / 2
-  if (b2.y > b1.y) {
-    const y1 = b1.y + b1.h
-    const y2 = b2.y
-    const c = Math.max(14, (y2 - y1) / 2)
-    return {
-      d: `M${x1} ${y1} C${x1 + off} ${y1 + c} ${x2 + off} ${y2 - c} ${x2} ${y2}`,
-      mx: (x1 + x2) / 2 + off,
-      my: (y1 + y2) / 2,
-      style,
-    }
-  }
-  if (Math.abs(b2.y - b1.y) < 1) {
-    const right = b2.x > b1.x
-    const sx = right ? b1.x + b1.w : b1.x
-    const ex = right ? b2.x : b2.x + b2.w
-    const sy = b1.y + b1.h / 2
-    const ey = b2.y + b2.h / 2
-    const cx = (sx + ex) / 2
-    return {
-      d: `M${sx} ${sy} C${cx} ${sy + off} ${cx} ${ey + off} ${ex} ${ey}`,
-      mx: cx,
-      my: sy - 5 + off,
-      style,
-    }
-  }
-  const bulge = 24 + (i % 2) * 10 + Math.abs(off)
-  const sx = b1.x + b1.w
-  const sy = b1.y + b1.h / 2
-  const ex = b2.x + b2.w
-  const ey = b2.y + b2.h / 2
-  return {
-    d: `M${sx} ${sy} C${sx + bulge} ${sy} ${ex + bulge} ${ey} ${ex} ${ey}`,
-    mx: Math.max(sx, ex) + bulge + 5,
-    my: (sy + ey) / 2,
-    anchor: 'start',
-    reach: Math.max(sx, ex) + bulge,
-    style,
-  }
+  const c = label.cand[0]
+  const { x0 } = bounds(c)
+  label.x = x0
+  label.y = c.y
+  label.anchor = 'middle'
+  placed.push(labelRect(x0, c.y, w, 'middle'))
 }
 
-/** A self edge: a loop out of the node's right side and back into it. */
-function graphSelfLoop(e, b) {
-  const style = e.style === 'blocked' ? 'blocked' : e.style === 'accent' ? 'accent' : 'normal'
-  const x = b.x + b.w
-  const y1 = b.y + b.h * 0.2
-  const y2 = b.y + b.h * 0.8
-  const k = 30
-  return {
-    d: `M${x} ${y1} C${x + k} ${y1 - 12} ${x + k} ${y2 + 12} ${x} ${y2}`,
-    mx: x + k + 4,
-    my: b.y + b.h / 2,
-    anchor: 'start',
-    reach: x + k,
-    style,
+function graphRoutes(edges, lay, LR) {
+  const { boxes, rank, width: W, height: H } = lay
+  const total = new Map()
+  for (const e of edges) {
+    const k = `${e.from}>${e.to}`
+    total.set(k, (total.get(k) || 0) + 1)
   }
+  const seen = new Map()
+  const laneCount = new Map()
+  let backLane = 0
+  let sideLane = 0
+  const routes = []
+  const labels = []
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i]
+    const b1 = boxes.get(e.from)
+    const b2 = boxes.get(e.to)
+    if (!b1 || !b2) continue
+    const style = e.style === 'blocked' ? 'blocked' : e.style === 'accent' ? 'accent' : 'normal'
+    const pairKey = `${e.from}>${e.to}`
+    const slot = seen.get(pairKey) || 0
+    seen.set(pairKey, slot + 1)
+    const off = (slot - ((total.get(pairKey) || 1) - 1) / 2) * 14
+    const r1 = rank.get(e.from)
+    const r2 = rank.get(e.to)
+    const key = 'e' + i
+    const laneFor = (gapKey) => {
+      const n = laneCount.get(gapKey) || 0
+      laneCount.set(gapKey, n + 1)
+      return GRAPH_LANES[n % GRAPH_LANES.length]
+    }
+    let pts
+    let plan
+    if (e.from === e.to) {
+      const x = b1.x + b1.w
+      const y1 = b1.y + b1.h * 0.74
+      const y2 = b1.y + b1.h * 0.26
+      const L = 22
+      pts = [
+        { x, y: y1 },
+        { x: x + L, y: y1 },
+        { x: x + L, y: y2 },
+        { x, y: y2 },
+      ]
+      plan = { x: x + L + 6, y: (y1 + y2) / 2, anchor: 'start' }
+    } else if (LR) {
+      if (r2 > r1) {
+        const x1 = b1.x + b1.w
+        const x2 = b2.x
+        const cy1 = b1.y + b1.h / 2
+        const cy2 = b2.y + b2.h / 2
+        const sy = num(cy1 + off, b1.y + 8, b1.y + b1.h - 8)
+        const ty = num(cy2 + off, b2.y + 8, b2.y + b2.h - 8)
+        if (Math.abs(sy - ty) < 0.75) {
+          pts = [{ x: x1, y: sy }, { x: x2, y: ty }]
+          plan = {
+            cand: [{ y: sy - 11, pref: (x1 + x2) / 2, lo: x1 + 4, hi: x2 - 4 }],
+            maxW: x2 - x1 - 20,
+          }
+        } else {
+          const mx = x1 + (x2 - x1) * laneFor('g' + r1)
+          pts = [{ x: x1, y: sy }, { x: mx, y: sy }, { x: mx, y: ty }, { x: x2, y: ty }]
+          const first = { y: sy - 11, pref: (x1 + mx) / 2, lo: x1 + 4, hi: mx - 4, span: mx - x1 }
+          const second = { y: ty - 11, pref: (mx + x2) / 2, lo: mx + 4, hi: x2 - 4, span: x2 - mx }
+          const cand = first.span >= second.span ? [first, second] : [second, first]
+          plan = { cand, maxW: Math.max(first.span, second.span) - 16 }
+        }
+      } else if (r2 === r1) {
+        const laneX = Math.max(b1.x + b1.w, b2.x + b2.w) + 18 + sideLane++ * 14
+        const cy1 = b1.y + b1.h / 2
+        const cy2 = b2.y + b2.h / 2
+        pts = [{ x: b1.x + b1.w, y: cy1 }, { x: laneX, y: cy1 }, { x: laneX, y: cy2 }, { x: b2.x + b2.w, y: cy2 }]
+        plan = { x: laneX + 6, y: (cy1 + cy2) / 2, anchor: 'start' }
+      } else {
+        const laneY = H + 24 + backLane++ * 16
+        const sx = b1.x + b1.w - 16
+        const tx = b2.x + b2.w / 2
+        pts = [
+          { x: sx, y: b1.y + b1.h },
+          { x: sx, y: laneY },
+          { x: tx, y: laneY },
+          { x: tx, y: b2.y + b2.h },
+        ]
+        plan = { x: (sx + tx) / 2, y: laneY - 8, anchor: 'middle' }
+      }
+    } else if (r2 > r1) {
+      const y1 = b1.y + b1.h
+      const y2 = b2.y
+      const cx1 = b1.x + b1.w / 2
+      const cx2 = b2.x + b2.w / 2
+      const sx = num(cx1 + off, b1.x + 10, b1.x + b1.w - 10)
+      const tx = num(cx2 + off, b2.x + 10, b2.x + b2.w - 10)
+      if (Math.abs(sx - tx) < 0.75) {
+        pts = [{ x: sx, y: y1 }, { x: tx, y: y2 }]
+        plan = { x: sx + 8, y: (y1 + y2) / 2, anchor: 'start' }
+      } else {
+        const my = y1 + (y2 - y1) * laneFor('g' + r1)
+        pts = [{ x: sx, y: y1 }, { x: sx, y: my }, { x: tx, y: my }, { x: tx, y: y2 }]
+        const lo = Math.min(sx, tx)
+        const hi = Math.max(sx, tx)
+        plan = { cand: [{ y: my - 11, pref: (lo + hi) / 2, lo: lo + 4, hi: hi - 4 }], maxW: hi - lo - 16 }
+      }
+    } else if (r2 === r1) {
+      const laneY = H + 20 + sideLane++ * 14
+      const cx1 = b1.x + b1.w / 2
+      const cx2 = b2.x + b2.w / 2
+      pts = [{ x: cx1, y: b1.y + b1.h }, { x: cx1, y: laneY }, { x: cx2, y: laneY }, { x: cx2, y: b2.y + b2.h }]
+      plan = { x: (cx1 + cx2) / 2, y: laneY - 8, anchor: 'middle' }
+    } else {
+      const laneX = W + 20 + backLane++ * 14
+      const sy = b1.y + b1.h - 10
+      const ty = b2.y + b2.h - 10
+      pts = [{ x: b1.x + b1.w, y: sy }, { x: laneX, y: sy }, { x: laneX, y: ty }, { x: b2.x + b2.w, y: ty }]
+      plan = { x: laneX + 6, y: (sy + ty) / 2, anchor: 'start' }
+    }
+    routes.push({ key, pts, d: roundedPath(pts), style })
+    if (e.label) {
+      labels.push({ key, text: fitLabel(str(e.label), plan.maxW || 96, 10.5), ...plan })
+    }
+  }
+  const obstacles = []
+  for (const b of boxes.values()) obstacles.push({ left: b.x, right: b.x + b.w, top: b.y, bottom: b.y + b.h })
+  for (const r of routes) obstacles.push(...segmentRects(r.pts))
+  const placed = []
+  for (const l of labels) placeLabel(l, placed, obstacles)
+  return { routes, labels }
 }
 
 R.NodeGraph = (c) => {
@@ -1051,38 +1190,34 @@ R.NodeGraph = (c) => {
   const LR = c.direction === 'LR'
   const shown = nodes.map((n) => ({
     ...n,
-    label: fitLabel(n.label || n.id, 184, 13),
-    sub: n.sub ? fitLabel(n.sub, 184, 11) : n.sub,
+    label: fitLabel(n.label || n.id, 172, 13),
+    sub: n.sub ? fitLabel(n.sub, 172, 11) : n.sub,
   }))
-  const { boxes, width, height } = graphBoxes(shown, LR)
-  const pairTotal = new Map()
-  for (const e of edges) {
-    const k = [e.from, e.to].sort().join('|')
-    pairTotal.set(k, (pairTotal.get(k) || 0) + 1)
+  const lay = graphLayout(shown, LR)
+  const { routes, labels } = graphRoutes(edges, lay, LR)
+  let minX = 0
+  let minY = 0
+  let maxX = lay.width
+  let maxY = lay.height
+  for (const r of routes) {
+    for (const p of r.pts) {
+      minX = Math.min(minX, p.x)
+      minY = Math.min(minY, p.y)
+      maxX = Math.max(maxX, p.x)
+      maxY = Math.max(maxY, p.y)
+    }
   }
-  const pairSeen = new Map()
-  const paths = edges
-    .map((e, i) => {
-      const b1 = boxes.get(e.from)
-      const b2 = boxes.get(e.to)
-      if (!b1 || !b2) return null
-      const pairKey = [e.from, e.to].sort().join('|')
-      const slot = pairSeen.get(pairKey) || 0
-      pairSeen.set(pairKey, slot + 1)
-      const off = (slot - ((pairTotal.get(pairKey) || 1) - 1) / 2) * 22
-      const p = e.from === e.to ? graphSelfLoop(e, b1) : graphEdge(e, i, b1, b2, LR, off)
-      return p ? { ...p, key: 'e' + i, label: e.label ? fitLabel(e.label, 90, 10.5) : '' } : null
-    })
-    .filter(Boolean)
-  // Room on the right for back-edge bulges, self loops and their labels.
-  let rightExtent = width + 8
-  for (const p of paths) {
-    const half = p.anchor === 'start' ? estimateText(p.label || '', 10.5) : estimateText(p.label || '', 10.5) / 2
-    rightExtent = Math.max(rightExtent, p.reach || 0, p.mx + half)
+  for (const l of labels) {
+    const w = estimateText(l.text, 10.5)
+    const left = l.anchor === 'middle' ? l.x - w / 2 : l.x
+    minX = Math.min(minX, left)
+    maxX = Math.max(maxX, left + w)
+    minY = Math.min(minY, l.y - 7)
+    maxY = Math.max(maxY, l.y + 7)
   }
-  const padY = 8
-  const viewW = Math.ceil(rightExtent + 8)
-  const viewH = height + padY
+  const pad = 10
+  const viewW = Math.ceil(maxX - minX + pad * 2)
+  const viewH = Math.ceil(maxY - minY + pad * 2)
   const markers = Object.keys(GRAPH_EDGE).map((st) =>
     h(
       'marker',
@@ -1090,7 +1225,7 @@ R.NodeGraph = (c) => {
         key: st,
         id: 'a2-ar-' + GRAPH_ARROW[st],
         viewBox: '0 0 8 8',
-        refX: 7,
+        refX: 8,
         refY: 4,
         markerWidth: 6,
         markerHeight: 6,
@@ -1109,33 +1244,33 @@ R.NodeGraph = (c) => {
       h(
         'svg',
         {
-          viewBox: `0 0 ${viewW} ${viewH}`,
+          viewBox: `${Math.floor(minX - pad)} ${Math.floor(minY - pad)} ${viewW} ${viewH}`,
           role: 'img',
           'aria-label': c.caption || 'node graph',
           style: { width: '100%', maxWidth: viewW, height: 'auto', margin: '0 auto' },
         },
         h('defs', null, markers),
-        paths.map((p) =>
+        routes.map((r) =>
           h('path', {
-            key: p.key,
-            d: p.d,
-            className: 'a2-graph-edge' + (p.style === 'blocked' ? ' is-blocked' : ''),
-            stroke: GRAPH_EDGE[p.style],
-            markerEnd: `url(#a2-ar-${GRAPH_ARROW[p.style]})`,
+            key: r.key,
+            d: r.d,
+            className: 'a2-graph-edge' + (r.style === 'blocked' ? ' is-blocked' : ''),
+            stroke: GRAPH_EDGE[r.style],
+            strokeLinejoin: 'round',
+            strokeLinecap: 'round',
+            markerEnd: `url(#a2-ar-${GRAPH_ARROW[r.style]})`,
           })
         ),
-        paths
-          .filter((p) => p.label)
-          .map((p) =>
-            h(
-              'text',
-              { key: 'l' + p.key, className: 'a2-graph-label', x: p.mx, y: p.my, textAnchor: p.anchor || 'middle', dominantBaseline: 'central' },
-              p.label
-            )
-          ),
+        labels.map((l) =>
+          h(
+            'text',
+            { key: 'l' + l.key, className: 'a2-graph-label', x: l.x, y: l.y, textAnchor: l.anchor, dominantBaseline: 'central' },
+            l.text
+          )
+        ),
         shown.map((n) => {
-          const b = boxes.get(n.id)
-          const rx = n.shape === 'terminal' ? b.h / 2 : n.shape === 'decision' ? 4 : n.shape === 'store' ? 8 : 10
+          const b = lay.boxes.get(n.id)
+          const rx = n.shape === 'terminal' ? b.h / 2 : n.shape === 'decision' ? 4 : n.shape === 'store' ? 6 : 9
           return h(
             'g',
             { key: 'nd-' + n.id },
@@ -1159,7 +1294,7 @@ R.NodeGraph = (c) => {
               'text',
               {
                 x: b.x + b.w / 2,
-                y: n.sub ? b.y + b.h / 2 - 4 : b.y + b.h / 2,
+                y: b.y + b.h / 2 + (n.sub ? -7.5 : 0),
                 textAnchor: 'middle',
                 dominantBaseline: 'central',
                 fontSize: 13,
@@ -1173,7 +1308,7 @@ R.NodeGraph = (c) => {
                   'text',
                   {
                     x: b.x + b.w / 2,
-                    y: b.y + b.h / 2 + 11,
+                    y: b.y + b.h / 2 + 9,
                     textAnchor: 'middle',
                     dominantBaseline: 'central',
                     fontSize: 11,
