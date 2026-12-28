@@ -1,7 +1,10 @@
-# hermes-a2ui
+# hermes-a2ui — native generative UI for Hermes Agent
 
-**The lightest complete A2UI plugin for Hermes** — a skill-free, core-patch-free way for the
-agent to answer with a real interface instead of a paragraph.
+**A lightweight, read-only A2UI (Agent-to-User Interface) plugin for Hermes Agent.** It renders structured JSON as native cards, charts, tables, timelines and flowcharts in Hermes Desktop and the Webapp, with readable Markdown fallback in CLI/TUI and messaging. No skill or core patch required.
+
+[Install / 安装](#install) · [Agent tool guide / 调用](#agent-tool-guide) · [Examples](examples/good) · [Limitations](#non-goals-deliberately-not-built)
+
+**中文**：Hermes Agent 的轻量生成式 UI 插件。让智能体用结构化 JSON 生成只读的原生卡片、图表、表格、时间轴和流程图；桌面与网页显示原生组件，CLI/TUI 和微信等消息端回退为 Markdown。无需改 Hermes 内核；不是交互式表单、自动化任务调度或第三方 BI 服务。
 
 > Core goal of this project: *lightest but complete.* Pure plugin, no core changes, the model
 > sends JSON only, the plugin validates it and draws it with the app's own components, and the
@@ -16,7 +19,15 @@ The component set comes from a 154-scenario survey across four domains — see
 
 ![all 17 components](docs/screenshot.png)
 
-## What it will do
+## Use cases / 使用场景
+
+- **Metrics and trends:** a read-only KPI card or chart for an analysis summary, using data you supply.
+- **Compare options:** show a concise comparison table in Desktop and the same readable information in CLI or messaging.
+- **Explain a sequence:** present a timeline or directed graph to make a proposed workflow easier to understand, without running the workflow, changing data or calling external services.
+
+适用于指标趋势、方案对比、流程解释等需要结构化呈现的 Agent 回复。不需要为了看表格而另开网页，也不会为你执行图里的流程。
+
+## What it renders
 
 | Surface | What you see |
 |---|---|
@@ -54,9 +65,34 @@ renderings · uninstall leaves nothing behind.
 
 ## Install
 
-    hermes plugins install blackkcold/hermes-a2ui          # gateway half
-    # Desktop half: Capabilities → Plugins → Install from Git (or copy desktop/plugin.js
-    # into ~/.hermes/desktop-plugins/hermes-a2ui/plugin.js on the machine running the app)
+The [plugin manifest](plugin.yaml) declares Hermes **1.1.0 or newer**. This is an independent project, not the Hermes core or a bundled official plugin. Check the source owner before enabling it.
+
+Gateway half (on the machine/profile running Hermes):
+
+```sh
+hermes plugins install blackkcold/hermes-a2ui
+```
+
+Desktop half: **Capabilities → Plugins → Install from Git**, using the exact source:
+
+```text
+https://github.com/blackkcold/hermes-a2ui
+```
+
+Alternatively, copy [desktop/plugin.js](desktop/plugin.js) into `~/.hermes/desktop-plugins/hermes-a2ui/plugin.js` on the machine running the app. Review the host's install and activation prompts; a direct source installation is not the same as a reviewed Marketplace listing. Enable both halves where you want rich Desktop panels. The gateway alone supplies Markdown.
+
+中文：确认源仓库为 `blackkcold/hermes-a2ui`，在 Hermes 主机安装 gateway 插件，再在 Desktop 的 Capabilities → Plugins → Install from Git 选择该仓库，或按上面的本地路径安装桌面组件。只有 gateway 时也可获得 Markdown，不需要配置额外 API Key。
+
+## Agent tool guide
+
+Once the Hermes plugin is installed and enabled, the two declared tools are:
+
+- `a2ui_guide`: call without arguments to inspect the catalog, or with `{"component":"Table"}` for a component's supported fields and limits.
+- `a2ui_present`: pass a JSON surface as `{"spec": { ... }}`. Start with a known-good [trend sample](examples/good/trend-check.json) or [all components](examples/good/all-components.json). Valid data is stored in the plugin's local board directory and the tool returns its ID, revision and Markdown; rejected data is not stored.
+
+The Desktop reply can reference the returned ID as `::a2ui{id="…"}`; for CLI/TUI/messaging, use the returned Markdown instead. Refer to the [catalog](catalog.json) and [schema](schema.json) for the exact contract. These tools do not constitute an external MCP server or perform real data retrieval. The plugin itself requires no provider key or external service; the Hermes model used to produce a response has its own inference costs and permissions.
+
+For agent discovery use the exact repository above; it includes both `plugin.yaml` and `desktop/plugin.js`. A same-named repository is not a substitute.
 
 ## Development
 
