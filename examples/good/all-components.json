@@ -36,6 +36,7 @@
       "text": "一段提示文本，含 <b>原始标签</b> 与 & 符号"},
     {"id": "bar", "component": "Bar", "label": "磁盘占用", "value": 23, "max": 40, "unit": "G", "display": "23 / 40 G", "tone": "warn"},
     {"id": "trend", "component": "TrendLine", "unit": "G", "height": "md", "caption": "根分区占用（两序列 + 阈值带 + 基线）",
+      "labels": ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00"],
       "band": {"from": 18, "to": 22, "tone": "ok"}, "baseline": 20,
       "series": [
         {"name": "used", "points": [17.1, 18, 19.5, 20.2, 21.4, 23]},

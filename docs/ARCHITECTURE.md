@@ -27,7 +27,7 @@ Fallbacks and robustness:
 | components in the catalog | 17 |
 | tools | 2 (`a2ui_present`, `a2ui_guide`) |
 | transcript directive | 1 (`::a2ui{id="…"}`, ≤64 chars, never a payload) |
-| desktop half | ≤32 KB, single ESM, zero dependencies (32 KB today) |
+| desktop half | ≤48 KB, single ESM, zero dependencies (43 KB today) |
 | code | ≤1500 lines (gateway ~500 / desktop ~600 / tests ~400) |
 | storage | ≤64 KB per board, 3 revisions |
 | surface limits | 60 components · depth 32 · table 12 cols × 500 rows · text 1200 chars |
@@ -49,12 +49,24 @@ capped at 3, nothing else on disk.
   behind the dashboard sign-in gate, so an SSH-attached Desktop (no dashboard cookie) uses the
   gateway socket instead: `__init__.py` registers `ctx.register_rpc("board", …)` →
   `plugin.hermes-a2ui.board`; `desktop/plugin.js` asks RPC first and falls back to `ctx.rest`.
+- Layout & responsiveness: the surface is a CSS container (`container-type: inline-size`,
+  `@container a2`), so components adapt to the chat column, not the window. Wide (≥560px):
+  Timeline and StepFlow lay out horizontally (rail + arrow connectors), short Lists split into
+  two columns, wide table cells breathe. Narrow (≤520px): rows stack, those same components fall
+  back to the vertical arrangement, BarSeries/Bar labels shrink. No JS measurement, no layout
+  shift; browsers without container queries simply get the vertical default.
+- Charts: `TrendLine` draws a responsive plot (percent coordinates, `vector-effect:
+  non-scaling-stroke`) with round-number y ticks + gridlines in an HTML gutter, optional x labels
+  from `labels`, band/baseline, clipped series and single-point dots — nothing overflows the
+  box. `NodeGraph` is an SVG with real arrows: layered by `rank` (TB or LR), edge labels, blocked
+  edges dashed red, back edges curved outside, node shapes (terminal pill, decision square,
+  store dashed). `StepFlow` connectors carry the step's own state colour and an arrowhead.
 - Styling uses only host tokens (`--ui-text-*`, `--ui-stroke-*`, `--ui-bg-*`, `--ui-accent`,
   `--ui-green/red/blue/status-warning`) — no literal colors, so every skin and light/dark theme
   follows automatically.
 - `tests/desktop/run.mjs` renders every example surface through `react-dom/server` against a
   stubbed SDK; `tests/desktop/preview.mjs` writes standalone pages with the host's tokens for
-  a headless overflow check at 960 / 750 px in both themes.
+  a headless overflow check at 960 / 750 / 480 px in both themes.
 
 ## Milestones
 

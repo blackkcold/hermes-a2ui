@@ -59,12 +59,14 @@ const TOKENS = `
   :root.dark body { background: #0d0d0e; }
   .column { width: 960px; max-width: 100%; padding: 16px; box-sizing: border-box; }
   .column.narrow { width: 750px; }
+  .column.tiny { width: 480px; }
 `
 
 const CHECK = `
   <script>
     const out = { width: document.querySelector('.column').clientWidth, overflows: [] };
     document.querySelectorAll('.column *').forEach((el) => {
+      if (el.classList && el.classList.contains('a2-step-line')) return // arrowhead is a pseudo-element wider than the 1px line
       const cs = getComputedStyle(el);
       const clipped = cs.textOverflow === 'ellipsis' || cs.overflowX === 'auto' || cs.overflowX === 'scroll';
       if (!clipped) el.querySelectorAll && el.querySelectorAll(':scope > *')
@@ -85,11 +87,11 @@ for (const file of specs) {
   const surface = JSON.parse(fs.readFileSync(path.join(repo, 'examples/good', file), 'utf8'))
   const html = renderToStaticMarkup(jsx(plugin.BoardView, { record: { id: surface.surfaceId, revision: 1, surface } }))
   for (const [tag, dark] of [['light', false], ['dark', true]]) {
-    for (const [wtag, wclass] of [['960', ''], ['750', ' narrow']]) {
+    for (const [wtag, wclass] of [['960', ''], ['750', ' narrow'], ['480', ' tiny']]) {
       const page = `<!doctype html><html class="${dark ? 'dark' : ''}"><head><meta charset="utf-8"><style>${TOKENS}</style></head>
 <body><div class="column${wclass}">${html}</div>${CHECK}</body></html>`
       fs.writeFileSync(path.join(outDir, `${surface.surfaceId}-${wtag}-${tag}.html`), page)
     }
   }
 }
-console.log(`preview pages: ${outDir} (${specs.length * 4} files)`)
+console.log(`preview pages: ${outDir} (${specs.length * 6} files)`)

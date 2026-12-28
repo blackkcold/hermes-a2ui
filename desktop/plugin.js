@@ -7,7 +7,7 @@
 // Look: Apple HIG / Material 3 inspired — one hairline-bordered surface, grouped cards,
 // segmented tabs, tabular numerals, soft tonal fills, a 4/8/12/16 spacing rhythm.
 import { TRANSCRIPT_DIRECTIVE_AREA, host } from '@hermes/plugin-sdk'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,48}$/
@@ -40,7 +40,7 @@ const toneColor = (tone, fallback = 'accent') => hue[tone] || hue[fallback]
 /* ---------- stylesheet ---------- */
 
 const CSS = `
-.a2-surface{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;border:1px solid var(--ui-stroke-tertiary);background:color-mix(in srgb,var(--ui-text-primary) 3%,transparent);box-shadow:0 1px 2px color-mix(in srgb,var(--ui-text-primary) 6%,transparent);color:var(--ui-text-primary);font-size:13.5px;line-height:1.5;letter-spacing:0.003em;min-width:0;max-width:100%;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+.a2-surface{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;border:1px solid var(--ui-stroke-tertiary);background:color-mix(in srgb,var(--ui-text-primary) 3%,transparent);box-shadow:0 1px 2px color-mix(in srgb,var(--ui-text-primary) 6%,transparent);color:var(--ui-text-primary);font-size:13.5px;line-height:1.5;letter-spacing:0.003em;min-width:0;max-width:100%;box-sizing:border-box;-webkit-font-smoothing:antialiased;container-type:inline-size;container-name:a2}
 .a2-surface *{box-sizing:border-box}
 .a2-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .a2-h1{font-size:20px;font-weight:600;letter-spacing:-0.015em;line-height:1.3}
@@ -113,36 +113,66 @@ const CSS = `
 .a2-bs-track{flex:1;min-width:40px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-primary) 7%,transparent);display:flex;overflow:hidden;gap:2px}
 .a2-bs-seg{height:100%}
 .a2-bs-val{width:84px;flex:0 0 84px;text-align:right;font-size:12px;color:var(--ui-text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-trend{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;row-gap:3px;align-items:stretch;min-width:0}
+.a2-trend.is-compact{display:block}
+.a2-yaxis{position:relative;width:30px}
+.a2-yaxis span{position:absolute;right:0;transform:translateY(-50%);font-size:10.5px;line-height:1;color:var(--ui-text-quaternary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.a2-plot{position:relative;min-width:0;overflow:hidden;border-radius:4px}
+.a2-plot svg{display:block;width:100%;height:100%}
+.a2-xaxis{position:relative;height:13px;font-size:10.5px;line-height:1;color:var(--ui-text-quaternary);min-width:0}
+.a2-xaxis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
 .a2-tl{display:flex;flex-direction:column;min-width:0}
 .a2-tl-item{display:flex;gap:12px;min-width:0}
 .a2-tl-when{width:76px;flex:0 0 76px;text-align:right;font-family:${MONO};font-size:11.5px;color:var(--ui-text-tertiary);padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a2-tl-rail{width:12px;flex:0 0 12px;display:flex;flex-direction:column;align-items:center}
-.a2-tl-dot{width:8px;height:8px;border-radius:999px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent)}
-.a2-tl-span{width:8px;height:8px;border-radius:2.5px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent)}
-.a2-tl-line{flex:1;width:1px;background:var(--ui-stroke-tertiary);margin:4px 0}
+.a2-tl-dot{width:8px;height:8px;border-radius:999px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
+.a2-tl-span{width:8px;height:8px;border-radius:2.5px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
+.a2-tl-line{flex:1;width:1px;background:var(--ui-stroke-secondary);margin:4px 0}
 .a2-tl-body{flex:1;min-width:0;padding-bottom:14px}
 .a2-tl-label{font-size:13.5px;overflow-wrap:anywhere}
 .a2-tl-note{font-size:12px;color:var(--ui-text-tertiary)}
 .a2-steps{display:flex;flex-direction:column;min-width:0}
 .a2-step{display:flex;gap:10px;min-width:0}
 .a2-step-rail{width:20px;flex:0 0 20px;display:flex;flex-direction:column;align-items:center}
-.a2-step-dot{width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone)}
-.a2-step-line{flex:1;width:1px;background:var(--ui-stroke-tertiary);margin:3px 0}
+.a2-step-dot{width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone);flex:0 0 auto}
+.a2-step-line{flex:1;width:1px;background:var(--line,var(--ui-stroke-tertiary));margin:3px 0;position:relative;min-height:10px}
+.a2-step-line::after{content:'';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--line,var(--ui-stroke-tertiary))}
 .a2-step-body{padding-bottom:12px;min-width:0;flex:1}
 .a2-step-title{font-size:13.5px;overflow-wrap:anywhere}
 .a2-step-note{font-size:12px;color:var(--ui-text-tertiary)}
-.a2-graph{display:flex;flex-direction:column;gap:14px;min-width:0}
-.a2-graph-layer{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-width:0}
-.a2-node{display:flex;flex-direction:column;gap:1px;padding:7px 12px;border-radius:10px;border:1px solid var(--ui-stroke-secondary);background:color-mix(in srgb,var(--ui-text-primary) 4%,transparent);font-size:13px;max-width:220px;min-width:0}
-.a2-node-label{font-weight:500;overflow-wrap:anywhere}
-.a2-node-sub{font-size:11.5px;color:var(--ui-text-tertiary)}
-.a2-node.is-decision{border-radius:4px;border-color:color-mix(in srgb,var(--ui-accent) 40%,transparent)}
-.a2-node.is-terminal{border-radius:999px}
-.a2-node.is-store{border-radius:8px;border-style:dashed}
-.a2-edges{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:11.5px;color:var(--ui-text-tertiary)}
-.a2-edge{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.a2-edge-arrow{color:var(--ui-text-quaternary)}
-.a2-edge.is-blocked{color:var(--ui-red)}
+.a2-graph{margin:0;min-width:0}
+.a2-graph svg{display:block}
+.a2-graph-edge{fill:none;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.a2-graph-edge.is-blocked{stroke-dasharray:4 3}
+.a2-graph-label{font-size:10.5px;fill:var(--ui-text-tertiary)}
+.a2-node-label{font-weight:500}
+@container a2 (max-width:520px){
+.a2-row{flex-wrap:wrap}
+.a2-row>.a2-cell{flex:1 1 100%}
+.a2-bar-label{width:76px;flex-basis:76px}
+.a2-bs-label{width:76px;flex-basis:76px}
+.a2-bs-val{width:64px;flex-basis:64px}
+.a2-h1{font-size:18px}
+.a2-stat-value{font-size:20px}
+}
+@container a2 (min-width:560px){
+.a2-list.is-cols{display:block;column-count:2;column-gap:28px}
+.a2-list.is-cols li{margin-bottom:5px;break-inside:avoid}
+.a2-tl.is-h{flex-direction:row;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:2px}
+.a2-tl.is-h .a2-tl-item{flex:1 1 0;min-width:112px;flex-direction:column;gap:3px}
+.a2-tl.is-h .a2-tl-when{width:auto;flex:0 0 auto;text-align:left;padding-top:0}
+.a2-tl.is-h .a2-tl-rail{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;min-height:10px}
+.a2-tl.is-h .a2-tl-dot,.a2-tl.is-h .a2-tl-span{margin-top:0}
+.a2-tl.is-h .a2-tl-line{flex:1;width:auto;height:1px;margin:0 0 0 2px}
+.a2-tl.is-h .a2-tl-body{flex:1 1 auto;padding:0 14px 0 0}
+.a2-steps.is-h{flex-direction:row;align-items:flex-start;gap:0}
+.a2-steps.is-h .a2-step{flex:1 1 0;min-width:92px;flex-direction:column;gap:0}
+.a2-steps.is-h .a2-step-rail{width:100%;flex:0 0 auto;flex-direction:row;align-items:center}
+.a2-steps.is-h .a2-step-line{flex:1;width:auto;height:2px;min-height:0;margin:0 0 0 3px;align-self:center;border-radius:2px}
+.a2-steps.is-h .a2-step-line::after{left:auto;right:-1px;bottom:auto;top:50%;transform:translateY(-50%);border-left:5px solid var(--line,var(--ui-stroke-tertiary));border-top:4px solid transparent;border-bottom:4px solid transparent;border-right:none}
+.a2-steps.is-h .a2-step-body{padding:7px 14px 0 0}
+.a2-table td.is-wide{max-width:520px}
+}
 `
 
 /* ---------- helpers ---------- */
@@ -257,15 +287,18 @@ R.Tabs = (c, byId, depth) => jsx(TabsView, { c, byId, depth })
 
 const itemText = (item) => (item && typeof item === 'object' ? str(item.text ?? item.label) : str(item))
 
-R.List = (c) =>
-  h(
+R.List = (c) => {
+  const items = c.items || []
+  const cols = items.length >= 4 && items.every((it) => itemText(it).length <= 48)
+  return h(
     'ul',
     {
-      className: 'a2-list' + (c.dense ? ' is-dense' : ''),
-      style: { listStyle: c.ordered ? 'decimal' : 'disc' },
+      className: 'a2-list' + (c.dense ? ' is-dense' : '') + (cols ? ' is-cols' : ''),
+      style: c.ordered ? { listStyle: 'decimal' } : undefined,
     },
-    (c.items || []).map((item, i) => h('li', { key: i }, itemText(item)))
+    items.map((item, i) => h('li', { key: i }, itemText(item)))
   )
+}
 
 R.Badge = (c) =>
   h('span', { className: 'a2-badge', style: { color: hue[c.tone] || hue.neutral, background: tint(c.tone, 12) } }, str(c.text))
@@ -416,27 +449,28 @@ R.Bar = (c) => {
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
 
-function seriesPath(points, lo, hi, width, height) {
-  const step = points.length <= 1 ? 0 : width / (points.length - 1)
-  let d = ''
-  let open = false
-  points.forEach((p, i) => {
-    if (!isNum(p)) {
-      open = false
-      return
-    }
-    const y = height - ((p - lo) / (hi - lo)) * (height - 6) - 3
-    d += (open ? 'L' : 'M') + (i * step).toFixed(2) + ' ' + y.toFixed(2)
-    open = true
-  })
-  return d
+/** A 1/2/5-step scale around [lo, hi] so y ticks land on round numbers. */
+function niceScale(lo, hi, count = 4) {
+  if (!(hi > lo)) hi = lo + 1
+  const raw = (hi - lo) / count
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)))
+  const norm = raw / mag
+  const step = (norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1) * mag
+  const min = Math.floor(lo / step) * step
+  const max = Math.ceil(hi / step) * step
+  const ticks = []
+  const n = Math.round((max - min) / step)
+  for (let i = 0; i <= n; i++) ticks.push(+(min + i * step).toFixed(6))
+  return { min, max, ticks }
 }
 
+const fmtTick = (v) => String(Math.round(v * 100) / 100)
+
 R.TrendLine = (c) => {
-  const series = c.series || []
-  const height = { sm: 48, md: 72, lg: 96 }[c.height] || 72
+  const series = (c.series || []).filter((s) => s && typeof s === 'object')
   const all = series.flatMap((s) => (s.points || []).filter(isNum))
   if (!all.length) return h('div', { className: 'a2-muted' }, 'no data')
+  const compact = !!c.compact
   let lo = Math.min(...all)
   let hi = Math.max(...all)
   const band = c.band && isNum(c.band.from) && isNum(c.band.to) ? c.band : null
@@ -448,75 +482,157 @@ R.TrendLine = (c) => {
     lo = Math.min(lo, c.baseline)
     hi = Math.max(hi, c.baseline)
   }
-  if (hi === lo) hi = lo + 1
-  const W = 640
-  const yOf = (v) => height - ((v - lo) / (hi - lo)) * (height - 6) - 3
+  const scale = niceScale(lo, hi, 4)
+  const pct = (v) => (1 - (v - scale.min) / (scale.max - scale.min)) * 100
+  const labels = Array.isArray(c.labels) ? c.labels : []
+  const n = Math.max(1, ...series.map((s) => (s.points || []).length), labels.length)
+  const xp = (i) => (n <= 1 ? 50 : (i / (n - 1)) * 100)
+  const linePath = (points) => {
+    let d = ''
+    let open = false
+    points.forEach((p, i) => {
+      if (!isNum(p)) {
+        open = false
+        return
+      }
+      d += (open ? 'L' : 'M') + xp(i).toFixed(2) + ' ' + pct(p).toFixed(2)
+      open = true
+    })
+    return d
+  }
+  const areaPath = (points) => {
+    let first = -1
+    let last = -1
+    points.forEach((p, i) => {
+      if (isNum(p)) {
+        if (first < 0) first = i
+        last = i
+      }
+    })
+    if (first < 0 || last <= first) return ''
+    return linePath(points) + ` L${xp(last).toFixed(2)} 100 L${xp(first).toFixed(2)} 100 Z`
+  }
+  const plotH = { sm: 44, md: 72, lg: 100 }[c.height] || 72
   const unit = str(c.unit)
-  return h(
-    'figure',
-    { className: 'a2-fig' },
-    c.caption ? h('figcaption', { className: 'a2-caption' }, str(c.caption)) : null,
+  const tickLabels = labels.length
+    ? (() => {
+        const k = Math.min(labels.length, 5)
+        const out = []
+        for (let i = 0; i < k; i++) {
+          const idx = k === 1 ? 0 : Math.round((i * (labels.length - 1)) / (k - 1))
+          out.push({ idx, text: str(labels[idx]) })
+        }
+        return out.filter((v, i, arr) => i === 0 || v.idx !== arr[i - 1].idx)
+      })()
+    : []
+  const plot = h(
+    'div',
+    { className: 'a2-plot', style: { height: plotH } },
     h(
       'svg',
       {
-        className: 'a2-chart',
-        viewBox: `0 0 ${W} ${height}`,
+        viewBox: '0 0 100 100',
         preserveAspectRatio: 'none',
         role: 'img',
-        style: { height },
+        'aria-label': `${c.caption ? str(c.caption) + ': ' : ''}${fmtTick(lo)}–${fmtTick(hi)}${unit}`,
       },
-      [0.25, 0.5, 0.75].map((f) =>
-        h('line', {
-          key: 'g' + f,
-          x1: 0,
-          x2: W,
-          y1: (height * f).toFixed(1),
-          y2: (height * f).toFixed(1),
-          stroke: 'var(--ui-stroke-quaternary)',
-          strokeWidth: 1,
-          vectorEffect: 'non-scaling-stroke',
-        })
-      ),
+      h('defs', null, h('clipPath', { id: 'a2-trend-clip' }, h('rect', { x: 0, y: 0, width: 100, height: 100 }))),
+      !compact
+        ? scale.ticks.map((t) =>
+            h('line', {
+              key: 'g' + t,
+              x1: 0,
+              x2: 100,
+              y1: pct(t).toFixed(2),
+              y2: pct(t).toFixed(2),
+              stroke: 'var(--ui-stroke-quaternary)',
+              strokeWidth: 1,
+              vectorEffect: 'non-scaling-stroke',
+            })
+          )
+        : null,
       band
         ? h('rect', {
             x: 0,
-            width: W,
-            y: yOf(Math.max(band.from, band.to)),
-            height: Math.max(1, Math.abs(yOf(band.from) - yOf(band.to))),
+            width: 100,
+            y: pct(Math.max(band.from, band.to)).toFixed(2),
+            height: Math.max(0.5, Math.abs(pct(band.from) - pct(band.to))).toFixed(2),
             fill: tint(band.tone || 'ok', 10),
           })
         : null,
       isNum(c.baseline)
         ? h('line', {
             x1: 0,
-            x2: W,
-            y1: yOf(c.baseline),
-            y2: yOf(c.baseline),
+            x2: 100,
+            y1: pct(c.baseline).toFixed(2),
+            y2: pct(c.baseline).toFixed(2),
             stroke: 'var(--ui-stroke-secondary)',
             strokeDasharray: '3 3',
             strokeWidth: 1,
             vectorEffect: 'non-scaling-stroke',
           })
         : null,
-      series.map((s, i) => {
-        const tone = s.tone || SERIES[i % SERIES.length]
-        const d = seriesPath(s.points || [], lo, hi, W, height)
-        return h(
-          'g',
-          { key: 's' + i },
-          c.area ? h('path', { d: d + ` L${W} ${height} L0 ${height} Z`, fill: tint(tone, 10), stroke: 'none' }) : null,
-          h('path', {
-            d,
-            fill: 'none',
-            stroke: toneColor(tone),
-            strokeWidth: 1.75,
-            strokeLinejoin: 'round',
-            strokeLinecap: 'round',
-            vectorEffect: 'non-scaling-stroke',
-          })
-        )
-      })
-    ),
+      h(
+        'g',
+        { clipPath: 'url(#a2-trend-clip)' },
+        series.map((s, i) => {
+          const tone = s.tone || SERIES[i % SERIES.length]
+          const points = s.points || []
+          const d = linePath(points)
+          const solid = points.filter(isNum).length
+          return h(
+            'g',
+            { key: 's' + i },
+            c.area ? h('path', { d: areaPath(points), fill: tint(tone, 10), stroke: 'none' }) : null,
+            solid > 1
+              ? h('path', {
+                  d,
+                  fill: 'none',
+                  stroke: toneColor(tone),
+                  strokeWidth: 1.75,
+                  strokeLinejoin: 'round',
+                  strokeLinecap: 'round',
+                  vectorEffect: 'non-scaling-stroke',
+                })
+              : null,
+            solid === 1
+              ? h('rect', {
+                  x: xp(points.findIndex(isNum)) - 0.8,
+                  y: pct(points.find(isNum)) - 1.6,
+                  width: 1.6,
+                  height: 3.2,
+                  fill: toneColor(tone),
+                })
+              : null
+          )
+        })
+      )
+    )
+  )
+  return h(
+    'figure',
+    { className: 'a2-fig' },
+    c.caption ? h('figcaption', { className: 'a2-caption' }, str(c.caption)) : null,
+    compact
+      ? plot
+      : h(
+          'div',
+          { className: 'a2-trend' },
+          h(
+            'div',
+            { className: 'a2-yaxis', style: { height: plotH } },
+            scale.ticks.map((t) => h('span', { key: 'y' + t, style: { top: pct(t).toFixed(2) + '%' } }, fmtTick(t)))
+          ),
+          plot,
+          h(
+            'div',
+            { className: 'a2-xaxis', style: { gridColumn: 2 } },
+            tickLabels.map((t) => {
+              const edge = t.idx === 0 ? 'translateX(0)' : t.idx === n - 1 ? 'translateX(-100%)' : 'translateX(-50%)'
+              return h('span', { key: 'x' + t.idx, style: { left: xp(t.idx).toFixed(2) + '%', transform: edge } }, t.text)
+            })
+          )
+        ),
     !c.compact && (series.length > 1 || c.legend)
       ? h(
           'div',
@@ -530,8 +646,7 @@ R.TrendLine = (c) => {
             )
           )
         )
-      : null,
-    !c.compact ? h('div', { className: 'a2-axis' }, `${Math.min(...all)} – ${Math.max(...all)}${unit}`) : null
+      : null
   )
 }
 
@@ -604,7 +719,7 @@ R.Timeline = (c) => {
     c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
     h(
       'div',
-      { className: 'a2-tl' },
+      { className: 'a2-tl' + (items.length > 1 ? ' is-h' : '') },
       items.map((item, i) => {
         const when = item.at != null ? str(item.at) : item.start != null || item.end != null ? `${str(item.start)}–${str(item.end)}` : ''
         const tone = item.tone || (item.kind === 'span' ? 'info' : 'accent')
@@ -637,6 +752,8 @@ const STEP = {
   skipped: ['–', 'muted'],
   pending: ['·', 'neutral'],
 }
+// The connector after a step carries its progress: finished → ok, blocked → danger, working → accent.
+const STEP_LINE = { done: 'ok', active: 'accent', blocked: 'danger', skipped: 'neutral', pending: 'neutral' }
 
 R.StepFlow = (c) => {
   const steps = (c.steps || []).filter((s) => s && typeof s === 'object')
@@ -646,13 +763,17 @@ R.StepFlow = (c) => {
     c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
     h(
       'div',
-      { className: 'a2-steps' },
+      { className: 'a2-steps' + (steps.length > 1 ? ' is-h' : '') },
       steps.map((step, i) => {
         const status = STEP[step.status] ? step.status : 'pending'
         const [icon, tone] = STEP[status]
         return h(
           'div',
-          { key: 'st' + i, className: 'a2-step', style: { '--tone': toneColor(tone, 'neutral') } },
+          {
+            key: 'st' + i,
+            className: 'a2-step',
+            style: { '--tone': toneColor(tone, 'neutral'), '--line': toneColor(STEP_LINE[status] || 'neutral') },
+          },
           h(
             'div',
             { className: 'a2-step-rail' },
@@ -671,55 +792,223 @@ R.StepFlow = (c) => {
   )
 }
 
-R.NodeGraph = (c) => {
-  const nodes = (c.nodes || []).filter((n) => n && typeof n === 'object')
-  const edges = (c.edges || []).filter((e) => e && typeof e === 'object')
+/* ---------- node graph (SVG with real edges) ---------- */
+
+function estimateText(text, fs) {
+  let w = 0
+  for (const ch of String(text)) w += ch.codePointAt(0) > 0x2e80 ? fs : fs * 0.56
+  return w
+}
+
+const GRAPH_EDGE = {
+  normal: 'color-mix(in srgb, var(--ui-text-primary) 32%, transparent)',
+  blocked: 'var(--ui-red)',
+  accent: 'var(--ui-accent)',
+}
+const GRAPH_ARROW = { normal: 'n', blocked: 'b', accent: 'a' }
+
+function graphBoxes(nodes, LR) {
   const rankOf = (n) => (Number.isFinite(n.rank) ? n.rank : 0)
   const ranks = [...new Set(nodes.map(rankOf))].sort((a, b) => a - b)
-  const label = (id) => {
-    const hit = nodes.find((n) => n.id === id)
-    return hit ? str(hit.label || hit.id) : str(id)
+  const gap = LR ? 44 : 28
+  const crossGap = 12
+  const size = new Map()
+  for (const n of nodes) {
+    const lw = estimateText(n.label || n.id, 13)
+    const sw = n.sub ? estimateText(n.sub, 11) : 0
+    size.set(n.id, { w: Math.round(clamp(Math.max(lw, sw) + 26, 64, 210)), h: n.sub ? 46 : 32 })
   }
+  const layers = ranks.map((rank) => {
+    const row = nodes.filter((n) => rankOf(n) === rank)
+    const span = row.reduce((s, n) => s + (LR ? size.get(n.id).h : size.get(n.id).w), 0) + crossGap * Math.max(0, row.length - 1)
+    const thick = Math.max(...row.map((n) => (LR ? size.get(n.id).w : size.get(n.id).h)))
+    return { rank, row, span, thick }
+  })
+  const maxSpan = Math.max(...layers.map((l) => l.span))
+  const boxes = new Map()
+  let cursor = 0
+  for (const layer of layers) {
+    let cross = (maxSpan - layer.span) / 2
+    for (const n of layer.row) {
+      const { w, h } = size.get(n.id)
+      boxes.set(n.id, LR ? { x: cursor, y: cross, w, h } : { x: cross, y: cursor, w, h })
+      cross += (LR ? h : w) + crossGap
+    }
+    cursor += layer.thick + gap
+  }
+  return { boxes, width: Math.ceil(LR ? cursor - gap : maxSpan), height: Math.ceil(LR ? maxSpan : cursor - gap) }
+}
+
+function graphEdge(e, i, b1, b2, LR) {
+  if (!b1 || !b2) return null
+  const style = e.style === 'blocked' ? 'blocked' : e.style === 'accent' ? 'accent' : 'normal'
+  if (LR) {
+    const y1 = b1.y + b1.h / 2
+    const y2 = b2.y + b2.h / 2
+    if (b2.x > b1.x) {
+      const x1 = b1.x + b1.w
+      const x2 = b2.x
+      const c = Math.max(18, (x2 - x1) / 2)
+      return { d: `M${x1} ${y1} C${x1 + c} ${y1} ${x2 - c} ${y2} ${x2} ${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2, style }
+    }
+    const bulge = 20 + (i % 2) * 10
+    const x1 = b1.x + b1.w
+    const x2 = b2.x + b2.w
+    return {
+      d: `M${x1} ${y1} C${x1 + bulge} ${y1} ${x1 + bulge} ${y2} ${x2 + bulge} ${y2} L${x2} ${y2}`,
+      mx: Math.max(x1, x2) + bulge - 8,
+      my: (y1 + y2) / 2,
+      style,
+    }
+  }
+  const x1 = b1.x + b1.w / 2
+  const x2 = b2.x + b2.w / 2
+  if (b2.y > b1.y) {
+    const y1 = b1.y + b1.h
+    const y2 = b2.y
+    const c = Math.max(14, (y2 - y1) / 2)
+    return { d: `M${x1} ${y1} C${x1} ${y1 + c} ${x2} ${y2 - c} ${x2} ${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2, style }
+  }
+  if (Math.abs(b2.y - b1.y) < 1) {
+    const right = b2.x > b1.x
+    const sx = right ? b1.x + b1.w : b1.x
+    const ex = right ? b2.x : b2.x + b2.w
+    const sy = b1.y + b1.h / 2
+    const ey = b2.y + b2.h / 2
+    const cx = (sx + ex) / 2
+    return { d: `M${sx} ${sy} C${cx} ${sy} ${cx} ${ey} ${ex} ${ey}`, mx: cx, my: sy - 5, style }
+  }
+  const bulge = 24 + (i % 2) * 10
+  const sx = b1.x + b1.w
+  const sy = b1.y + b1.h / 2
+  const ex = b2.x + b2.w
+  const ey = b2.y + b2.h / 2
+  return {
+    d: `M${sx} ${sy} C${sx + bulge} ${sy} ${ex + bulge} ${ey} ${ex} ${ey}`,
+    mx: Math.max(sx, ex) + bulge - 10,
+    my: (sy + ey) / 2,
+    style,
+  }
+}
+
+R.NodeGraph = (c) => {
+  const nodes = (c.nodes || []).filter((n) => n && typeof n === 'object')
+  const edges = (c.edges || []).filter((e) => e && typeof e === 'object' && e.from != null && e.to != null)
+  if (!nodes.length) return h('div', { className: 'a2-muted' }, 'no nodes')
+  const LR = c.direction === 'LR'
+  const { boxes, width, height } = graphBoxes(nodes, LR)
+  const paths = edges
+    .map((e, i) => {
+      const b1 = boxes.get(e.from)
+      const b2 = boxes.get(e.to)
+      if (!b1 || !b2 || (b1.x === b2.x && b1.y === b2.y)) return null
+      const p = graphEdge(e, i, b1, b2, LR)
+      return p ? { ...p, key: 'e' + i, label: e.label ? str(e.label) : '' } : null
+    })
+    .filter(Boolean)
+  const markers = Object.keys(GRAPH_EDGE).map((st) =>
+    h(
+      'marker',
+      {
+        key: st,
+        id: 'a2-ar-' + GRAPH_ARROW[st],
+        viewBox: '0 0 8 8',
+        refX: 7,
+        refY: 4,
+        markerWidth: 6,
+        markerHeight: 6,
+        orient: 'auto-start-reverse',
+      },
+      h('path', { d: 'M1 1 L7 4 L1 7 Z', fill: GRAPH_EDGE[st] })
+    )
+  )
   return h(
     'div',
     { className: 'a2-col', style: { gap: 0 } },
     c.caption ? h('div', { className: 'a2-table-caption' }, str(c.caption)) : null,
     h(
-      'div',
-      { className: 'a2-graph', style: { flexDirection: c.direction === 'LR' ? 'row' : 'column', alignItems: c.direction === 'LR' ? 'center' : 'stretch' } },
-      ranks.map((rank) =>
-        h(
-          'div',
-          { key: 'rk' + rank, className: 'a2-graph-layer' },
-          nodes
-            .filter((n) => rankOf(n) === rank)
-            .map((n) =>
-              h(
-                'div',
-                { key: 'nd' + n.id, className: 'a2-node' + (n.shape ? ' is-' + n.shape : '') },
-                h('div', { className: 'a2-node-label', style: n.tone ? { color: hue[n.tone] } : undefined }, str(n.label || n.id)),
-                n.sub ? h('div', { className: 'a2-node-sub' }, str(n.sub)) : null
-              )
-            )
-        )
-      )
-    ),
-    edges.length
-      ? h(
-          'div',
-          { className: 'a2-edges' },
-          edges.map((e, i) =>
+      'figure',
+      { className: 'a2-graph' },
+      h(
+        'svg',
+        {
+          viewBox: `0 0 ${width} ${height}`,
+          role: 'img',
+          'aria-label': c.caption || 'node graph',
+          style: { width: '100%', maxWidth: width, height: 'auto', margin: '0 auto' },
+        },
+        h('defs', null, markers),
+        paths.map((p) =>
+          h('path', {
+            key: p.key,
+            d: p.d,
+            className: 'a2-graph-edge' + (p.style === 'blocked' ? ' is-blocked' : ''),
+            stroke: GRAPH_EDGE[p.style],
+            markerEnd: `url(#a2-ar-${GRAPH_ARROW[p.style]})`,
+          })
+        ),
+        paths
+          .filter((p) => p.label)
+          .map((p) =>
             h(
-              'span',
-              { key: 'e' + i, className: 'a2-edge' + (e.style === 'blocked' ? ' is-blocked' : '') },
-              str(label(e.from)),
-              h('span', { className: 'a2-edge-arrow' }, e.style === 'blocked' ? '✗' : '→'),
-              str(label(e.to)),
-              e.label ? ` · ${str(e.label)}` : ''
+              'text',
+              { key: 'l' + p.key, className: 'a2-graph-label', x: p.mx, y: p.my, textAnchor: 'middle', dominantBaseline: 'central' },
+              p.label
             )
+          ),
+        nodes.map((n) => {
+          const b = boxes.get(n.id)
+          const rx = n.shape === 'terminal' ? b.h / 2 : n.shape === 'decision' ? 4 : n.shape === 'store' ? 8 : 10
+          return h(
+            'g',
+            { key: 'nd-' + n.id },
+            h('title', null, str(n.label || n.id)),
+            h('rect', {
+              x: b.x,
+              y: b.y,
+              width: b.w,
+              height: b.h,
+              rx,
+              ry: rx,
+              fill: 'color-mix(in srgb, var(--ui-text-primary) 4%, transparent)',
+              stroke:
+                n.shape === 'decision'
+                  ? 'color-mix(in srgb, var(--ui-accent) 40%, transparent)'
+                  : 'var(--ui-stroke-secondary)',
+              strokeWidth: 1,
+              strokeDasharray: n.shape === 'store' ? '4 3' : undefined,
+            }),
+            h(
+              'text',
+              {
+                x: b.x + b.w / 2,
+                y: n.sub ? b.y + b.h / 2 - 4 : b.y + b.h / 2,
+                textAnchor: 'middle',
+                dominantBaseline: 'central',
+                fontSize: 13,
+                fontWeight: 500,
+                fill: hue[n.tone] || 'var(--ui-text-primary)',
+              },
+              str(n.label || n.id)
+            ),
+            n.sub
+              ? h(
+                  'text',
+                  {
+                    x: b.x + b.w / 2,
+                    y: b.y + b.h / 2 + 11,
+                    textAnchor: 'middle',
+                    dominantBaseline: 'central',
+                    fontSize: 11,
+                    fill: 'var(--ui-text-tertiary)',
+                  },
+                  str(n.sub)
+                )
+              : null
           )
-        )
-      : null
+        })
+      )
+    )
   )
 }
 
