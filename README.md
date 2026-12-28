@@ -38,10 +38,11 @@ model sends data, never HTML/JS · catalog is the contract · zero network · ze
 visuals come from the host · reject without writing · every limit is bounded · one spec, two
 renderings · uninstall leaves nothing behind.
 
-## Install (once M1 lands)
+## Install
 
     hermes plugins install blackkcold/hermes-a2ui          # gateway half
-    # then, in Desktop: Capabilities → Plugins → Install from Git (desktop half)
+    # Desktop half: Capabilities → Plugins → Install from Git (or copy desktop/plugin.js
+    # into ~/.hermes/desktop-plugins/hermes-a2ui/plugin.js on the machine running the app)
 
 ## Development
 
