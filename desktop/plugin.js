@@ -134,7 +134,7 @@ const CSS = `
 .a2-xaxis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
 .a2-tl{display:flex;flex-direction:column;min-width:0}
 .a2-tl-item{display:flex;gap:10px;min-width:0}
-.a2-tl-when{width:76px;flex:0 0 76px;text-align:right;font-family:${MONO};font-size:11.5px;color:var(--ui-text-tertiary);padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-tl-when{width:88px;flex:0 0 88px;text-align:right;font-family:${MONO};font-size:11.5px;color:var(--ui-text-tertiary);padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a2-tl-rail{width:12px;flex:0 0 12px;display:flex;flex-direction:column;align-items:center}
 .a2-tl-dot{width:8px;height:8px;border-radius:999px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
 .a2-tl-span{width:8px;height:8px;border-radius:2.5px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
@@ -144,14 +144,21 @@ const CSS = `
 .a2-tl-label{font-size:13px;overflow-wrap:anywhere}
 .a2-tl-note{font-size:11.5px;color:var(--ui-text-tertiary)}
 .a2-steps{display:flex;flex-direction:column;min-width:0}
-.a2-step{display:flex;gap:8px;min-width:0}
-.a2-step-rail{width:18px;flex:0 0 18px;display:flex;flex-direction:column;align-items:center}
-.a2-step-dot{width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone);flex:0 0 auto}
-.a2-step-line{flex:1;width:1px;background:var(--line,var(--ui-stroke-tertiary));margin:3px 0;position:relative;min-height:10px}
-.a2-step-line::after{content:'';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--line,var(--ui-stroke-tertiary))}
-.a2-step-body{padding-bottom:10px;min-width:0;flex:1}
-.a2-step-title{font-size:13px;overflow-wrap:anywhere}
+.a2-step{display:flex;gap:10px;min-width:0}
+.a2-step-rail{width:22px;flex:0 0 22px;display:flex;flex-direction:column;align-items:center}
+.a2-step-dot{width:22px;height:22px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;line-height:1;flex:0 0 auto;background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--tone);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 38%,transparent)}
+.a2-step.is-pending .a2-step-dot{background:transparent;color:var(--ui-text-tertiary);box-shadow:inset 0 0 0 1px var(--ui-stroke-secondary)}
+.a2-step.is-skipped .a2-step-dot{background:color-mix(in srgb,var(--ui-text-primary) 6%,transparent);color:var(--ui-text-tertiary);box-shadow:none}
+.a2-step.is-active .a2-step-dot{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 55%,transparent),0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent)}
+.a2-step-line{flex:1;width:2px;background:var(--line,var(--ui-stroke-tertiary));margin:2px 0;position:relative;min-height:12px;border-radius:2px}
+.a2-step-line::after{content:'';position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--line,var(--ui-stroke-tertiary))}
+.a2-step-body{padding-bottom:12px;min-width:0;flex:1}
+.a2-step-title{font-size:13px;color:var(--ui-text-primary);overflow-wrap:anywhere}
+.a2-step.is-pending .a2-step-title,.a2-step.is-done .a2-step-title{color:var(--ui-text-secondary)}
+.a2-step.is-blocked .a2-step-title{color:var(--tone)}
 .a2-step-note{font-size:11.5px;color:var(--ui-text-tertiary)}
+.a2-step.is-active .a2-step-note{color:var(--tone)}
+.a2-step.is-blocked .a2-step-note{color:var(--tone)}
 .a2-graph{margin:0;min-width:0}
 .a2-graph svg{display:block}
 .a2-graph-edge{fill:none;stroke-width:1.4;vector-effect:non-scaling-stroke}
@@ -172,18 +179,19 @@ const CSS = `
 .a2-list.is-cols{display:block;column-count:2;column-gap:28px}
 .a2-list.is-cols li{margin-bottom:5px;break-inside:avoid}
 .a2-tl.is-h{flex-direction:row;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:2px}
-.a2-tl.is-h .a2-tl-item{flex:1 1 0;min-width:112px;flex-direction:column;gap:3px}
-.a2-tl.is-h .a2-tl-when{width:auto;flex:0 0 auto;text-align:left;padding-top:0}
-.a2-tl.is-h .a2-tl-rail{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;min-height:10px}
-.a2-tl.is-h .a2-tl-dot,.a2-tl.is-h .a2-tl-span{margin-top:0}
-.a2-tl.is-h .a2-tl-line{flex:1;width:auto;height:1px;margin:0 0 0 2px}
-.a2-tl.is-h .a2-tl-body{flex:1 1 auto;padding:0 14px 0 0}
+.a2-tl.is-h .a2-tl-item{flex:1 1 0;min-width:112px;flex-direction:column;gap:4px}
+.a2-tl.is-h .a2-tl-when{width:auto;flex:0 0 auto;text-align:left;padding-top:0;font-family:${MONO};font-size:11px}
+.a2-tl.is-h .a2-tl-rail{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;min-height:12px}
+.a2-tl.is-h .a2-tl-dot{width:10px;height:10px;margin-top:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 18%,transparent)}
+.a2-tl.is-h .a2-tl-span{width:10px;height:10px;border-radius:3px;margin-top:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 18%,transparent)}
+.a2-tl.is-h .a2-tl-line{flex:1;width:auto;height:2px;margin:0 0 0 5px;border-radius:2px;background:color-mix(in srgb,var(--tone) 45%,var(--ui-stroke-tertiary))}
+.a2-tl.is-h .a2-tl-body{flex:1 1 auto;padding:0 16px 0 0}
 .a2-steps.is-h{flex-direction:row;align-items:flex-start;gap:0}
-.a2-steps.is-h .a2-step{flex:1 1 0;min-width:92px;flex-direction:column;gap:0}
-.a2-steps.is-h .a2-step-rail{width:100%;flex:0 0 auto;flex-direction:row;align-items:center}
-.a2-steps.is-h .a2-step-line{flex:1;width:auto;height:2px;min-height:0;margin:0 0 0 3px;align-self:center;border-radius:2px}
-.a2-steps.is-h .a2-step-line::after{left:auto;right:-1px;bottom:auto;top:50%;transform:translateY(-50%);border-left:5px solid var(--line,var(--ui-stroke-tertiary));border-top:4px solid transparent;border-bottom:4px solid transparent;border-right:none}
-.a2-steps.is-h .a2-step-body{padding:7px 14px 0 0}
+.a2-steps.is-h .a2-step{flex:1 1 0;min-width:96px;flex-direction:column;gap:0}
+.a2-steps.is-h .a2-step-rail{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;height:22px;padding-right:6px}
+.a2-steps.is-h .a2-step-line{flex:1;width:auto;height:2px;min-height:0;margin:0 0 0 6px;align-self:center;border-radius:2px}
+.a2-steps.is-h .a2-step-line::after{left:auto;right:-5px;bottom:auto;top:50%;transform:translateY(-50%);border-left:6px solid var(--line,var(--ui-stroke-tertiary));border-top:4px solid transparent;border-bottom:4px solid transparent;border-right:none}
+.a2-steps.is-h .a2-step-body{padding:8px 16px 0 0}
 .a2-table td.is-wide{max-width:520px}
 }
 @container a2 (min-width:760px){
@@ -872,17 +880,19 @@ R.StepFlow = (c) => {
       steps.map((step, i) => {
         const status = STEP[step.status] ? step.status : 'pending'
         const [icon, tone] = STEP[status]
+        // Finished / blocked / skipped steps show their state glyph; working and pending keep the number.
+        const showGlyph = c.numbered === false || status === 'done' || status === 'blocked' || status === 'skipped'
         return h(
           'div',
           {
             key: 'st' + i,
-            className: 'a2-step',
+            className: 'a2-step is-' + status,
             style: { '--tone': toneColor(tone, 'neutral'), '--line': toneColor(STEP_LINE[status] || 'neutral') },
           },
           h(
             'div',
             { className: 'a2-step-rail' },
-            h('span', { className: 'a2-step-dot' }, c.numbered === false ? icon : str(i + 1)),
+            h('span', { className: 'a2-step-dot' }, showGlyph ? icon : str(i + 1)),
             i < steps.length - 1 ? h('span', { className: 'a2-step-line' }) : null
           ),
           h(

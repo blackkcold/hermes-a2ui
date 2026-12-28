@@ -27,7 +27,7 @@ Fallbacks and robustness:
 | components in the catalog | 17 |
 | tools | 2 (`a2ui_present`, `a2ui_guide`) |
 | transcript directive | 1 (`::a2ui{id="…"}`, ≤64 chars, never a payload) |
-| desktop half | ≤64 KB, single ESM, zero dependencies (60 KB today) |
+| desktop half | ≤64 KB, single ESM, zero dependencies (61 KB today) |
 | code | ≤2800 lines (gateway ~850 / desktop ~1250 / tests ~650) |
 | storage | ≤64 KB per board, 3 revisions |
 | surface limits | 60 components · depth 32 · table 12 cols × 500 rows · text 1200 chars |
@@ -59,6 +59,12 @@ capped at 3, nothing else on disk.
   Column made only of Cards becomes a 2-column grid once the surface is ≥760px; tables with more
   than 10 rows get a 340px scroll box with a sticky header, and any horizontally scrolling table
   fades at the clipped edge (scroll listener toggles `fade-l` / `fade-r`).
+- Flow language: StepFlow markers are 22px state circles (✓ done, ✗ blocked, – skipped, the step
+  number while active/pending) joined by 2px connectors coloured from the step's state with
+  chevron heads; the horizontal Timeline shows mono time labels above a 2px tone-tinted track
+  with 10px dots (square for spans) and labels/badges below. Both collapse to the vertical
+  arrangement under 560px, and the vertical Timeline reserves an 88px time column so ranges like
+  `10:00–11:30` never truncate.
 - Surface presets: `surface.style` ∈ `compact` (default), `tonal`, `dashboard`; each is a small
   CSS override block on `.a2-surface.style-*`, whitelisted in `BoardView`.
 - Component extras: `Stat.deltaTone` colours the delta; `Timeline` items may carry a `badge`
