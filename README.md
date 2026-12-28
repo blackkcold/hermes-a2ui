@@ -9,7 +9,7 @@ agent to answer with a real interface instead of a paragraph.
 
 Status: **v0.7.0** — both halves work end to end. The gateway half validates, stores and renders
 Markdown; the desktop half registers `::a2ui{id="…"}` and draws all 17 components with the host's
-tokens (`desktop/plugin.js`, ~57 KB, zero dependencies), fed by the
+tokens (`desktop/plugin.js`, ~60 KB, zero dependencies), fed by the
 `plugin.hermes-a2ui.board` RPC over the gateway socket (REST fallback).
 The component set comes from a 154-scenario survey across four domains — see
 [`docs/RESEARCH-scenarios.md`](docs/RESEARCH-scenarios.md).

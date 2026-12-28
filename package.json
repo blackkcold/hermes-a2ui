@@ -2,7 +2,7 @@
   "name": "hermes-a2ui",
   "private": true,
   "type": "module",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Lightest complete A2UI plugin for Hermes — JSON surfaces, host-themed panels, Markdown fallback.",
   "license": "MIT",
   "scripts": {

@@ -27,7 +27,7 @@ Fallbacks and robustness:
 | components in the catalog | 17 |
 | tools | 2 (`a2ui_present`, `a2ui_guide`) |
 | transcript directive | 1 (`::a2ui{id="…"}`, ≤64 chars, never a payload) |
-| desktop half | ≤64 KB, single ESM, zero dependencies (57 KB today) |
+| desktop half | ≤64 KB, single ESM, zero dependencies (60 KB today) |
 | code | ≤2800 lines (gateway ~850 / desktop ~1250 / tests ~650) |
 | storage | ≤64 KB per board, 3 revisions |
 | surface limits | 60 components · depth 32 · table 12 cols × 500 rows · text 1200 chars |
@@ -63,10 +63,12 @@ capped at 3, nothing else on disk.
   CSS override block on `.a2-surface.style-*`, whitelisted in `BoardView`.
 - Component extras: `Stat.deltaTone` colours the delta; `Timeline` items may carry a `badge`
   (also rendered in the Markdown fallback); `NodeGraph` is an orthogonal flowchart: uniform node
-  boxes in rank columns/rows, forward edges elbow inside the rank gap on per-edge lanes, back
-  edges run on lanes below (LR) or right (TB), same-rank edges wrap around, self loops exit the
-  right side; labels sit on their own edge's run and slide sideways to clear other labels, edges
-  and nodes; the viewBox is the bounding box of everything drawn.
+  boxes in rank columns/rows, every edge gets its own anchor slot on the node border (spread by
+  the other end's order, so parallel edges stay apart), forward edges elbow inside the rank gap
+  on per-edge lanes, edges that skip a rank run on a top lane, back edges run on lanes
+  below (LR) or right (TB), same-rank edges wrap around, self loops sit low on the right side;
+  labels sit on their own edge's run and slide sideways to clear other labels, edges and nodes;
+  the viewBox is the bounding box of everything drawn.
 - Charts: `TrendLine` draws a responsive plot (percent coordinates, `vector-effect:
   non-scaling-stroke`) with round-number y ticks + gridlines in an HTML gutter, optional x labels
   from `labels`, band/baseline, clipped series and single-point dots — nothing overflows the

@@ -924,7 +924,7 @@ const GRAPH_EDGE = {
 }
 const GRAPH_ARROW = { normal: 'n', blocked: 'b', accent: 'a' }
 
-const GRAPH_GAP = { LR: 116, TB: 60 }
+const GRAPH_GAP = { LR: 124, TB: 60 }
 const GRAPH_CROSS = 16
 const GRAPH_LANES = [0.38, 0.56, 0.46, 0.62, 0.42, 0.58]
 
@@ -1055,17 +1055,59 @@ function placeLabel(label, placed, obstacles) {
   placed.push(labelRect(x0, c.y, w, 'middle'))
 }
 
+function spread(k, lo, hi) {
+  if (k <= 0) return []
+  if (k === 1) return [(lo + hi) / 2]
+  return Array.from({ length: k }, (_, i) => lo + ((hi - lo) * i) / (k - 1))
+}
+
+/** One anchor per edge on the source and target borders, ordered by the other end's position. */
+function anchorSlots(edges, boxes, rank, LR) {
+  const out = new Map()
+  const inc = new Map()
+  edges.forEach((e, i) => {
+    const r1 = rank.get(e.from)
+    const r2 = rank.get(e.to)
+    if (e.from === e.to || r1 == null || r2 == null || r2 <= r1) return
+    if (!out.has(e.from)) out.set(e.from, [])
+    out.get(e.from).push(i)
+    if (!inc.has(e.to)) inc.set(e.to, [])
+    inc.get(e.to).push(i)
+  })
+  const start = new Map()
+  const end = new Map()
+  const center = (b) => (LR ? b.y + b.h / 2 : b.x + b.w / 2)
+  for (const [nid, list] of out) {
+    const b = boxes.get(nid)
+    const sorted = [...list].sort((a, c) => center(boxes.get(edges[a].to)) - center(boxes.get(edges[c].to)) || a - c)
+    const lo = LR ? b.y + 12 : b.x + 18
+    const hi = LR ? b.y + b.h - 12 : b.x + b.w - 18
+    spread(sorted.length, lo, hi).forEach((v, k) => start.set(sorted[k], v))
+  }
+  for (const [nid, list] of inc) {
+    const b = boxes.get(nid)
+    const sorted = [...list].sort((a, c) => center(boxes.get(edges[a].from)) - center(boxes.get(edges[c].from)) || a - c)
+    const lo = LR ? b.y + 12 : b.x + 18
+    const hi = LR ? b.y + b.h - 12 : b.x + b.w - 18
+    spread(sorted.length, lo, hi).forEach((v, k) => end.set(sorted[k], v))
+  }
+  return { start, end }
+}
+
+/**
+ * Orthogonal flowchart routing: every edge leaves its own anchor slot, forward edges elbow on
+ * their own lane inside the rank gap (edges that skip a rank run on a top lane), back edges take
+ * lanes below/right, same-rank edges wrap around, self loops sit on the lower right side.
+ */
 function graphRoutes(edges, lay, LR) {
   const { boxes, rank, width: W, height: H } = lay
-  const total = new Map()
-  for (const e of edges) {
-    const k = `${e.from}>${e.to}`
-    total.set(k, (total.get(k) || 0) + 1)
-  }
-  const seen = new Map()
+  const slots = anchorSlots(edges, boxes, rank, LR)
   const laneCount = new Map()
+  const backOut = new Map()
+  const backIn = new Map()
   let backLane = 0
   let sideLane = 0
+  let jumpLane = 0
   const routes = []
   const labels = []
   for (let i = 0; i < edges.length; i++) {
@@ -1074,10 +1116,6 @@ function graphRoutes(edges, lay, LR) {
     const b2 = boxes.get(e.to)
     if (!b1 || !b2) continue
     const style = e.style === 'blocked' ? 'blocked' : e.style === 'accent' ? 'accent' : 'normal'
-    const pairKey = `${e.from}>${e.to}`
-    const slot = seen.get(pairKey) || 0
-    seen.set(pairKey, slot + 1)
-    const off = (slot - ((total.get(pairKey) || 1) - 1) / 2) * 14
     const r1 = rank.get(e.from)
     const r2 = rank.get(e.to)
     const key = 'e' + i
@@ -1086,13 +1124,18 @@ function graphRoutes(edges, lay, LR) {
       laneCount.set(gapKey, n + 1)
       return GRAPH_LANES[n % GRAPH_LANES.length]
     }
+    const bump = (m, id) => {
+      const n = m.get(id) || 0
+      m.set(id, n + 1)
+      return n
+    }
     let pts
     let plan
     if (e.from === e.to) {
       const x = b1.x + b1.w
-      const y1 = b1.y + b1.h * 0.74
-      const y2 = b1.y + b1.h * 0.26
-      const L = 22
+      const y1 = b1.y + b1.h * 0.62
+      const y2 = b1.y + b1.h * 0.92
+      const L = 16
       pts = [
         { x, y: y1 },
         { x: x + L, y: y1 },
@@ -1101,13 +1144,22 @@ function graphRoutes(edges, lay, LR) {
       ]
       plan = { x: x + L + 6, y: (y1 + y2) / 2, anchor: 'start' }
     } else if (LR) {
-      if (r2 > r1) {
+      if (r2 > r1 + 1) {
+        const laneY = -22 - jumpLane++ * 14
+        const sx = b1.x + b1.w * 0.6
+        const tx = b2.x + b2.w * 0.6
+        pts = [
+          { x: sx, y: b1.y },
+          { x: sx, y: laneY },
+          { x: tx, y: laneY },
+          { x: tx, y: b2.y },
+        ]
+        plan = { x: (sx + tx) / 2, y: laneY - 8, anchor: 'middle' }
+      } else if (r2 > r1) {
         const x1 = b1.x + b1.w
         const x2 = b2.x
-        const cy1 = b1.y + b1.h / 2
-        const cy2 = b2.y + b2.h / 2
-        const sy = num(cy1 + off, b1.y + 8, b1.y + b1.h - 8)
-        const ty = num(cy2 + off, b2.y + 8, b2.y + b2.h - 8)
+        const sy = slots.start.get(i) ?? b1.y + b1.h / 2
+        const ty = slots.end.get(i) ?? b2.y + b2.h / 2
         if (Math.abs(sy - ty) < 0.75) {
           pts = [{ x: x1, y: sy }, { x: x2, y: ty }]
           plan = {
@@ -1120,7 +1172,7 @@ function graphRoutes(edges, lay, LR) {
           const first = { y: sy - 11, pref: (x1 + mx) / 2, lo: x1 + 4, hi: mx - 4, span: mx - x1 }
           const second = { y: ty - 11, pref: (mx + x2) / 2, lo: mx + 4, hi: x2 - 4, span: x2 - mx }
           const cand = first.span >= second.span ? [first, second] : [second, first]
-          plan = { cand, maxW: Math.max(first.span, second.span) - 16 }
+          plan = { cand, maxW: Math.max(48, Math.max(first.span, second.span) - 16) }
         }
       } else if (r2 === r1) {
         const laneX = Math.max(b1.x + b1.w, b2.x + b2.w) + 18 + sideLane++ * 14
@@ -1130,8 +1182,8 @@ function graphRoutes(edges, lay, LR) {
         plan = { x: laneX + 6, y: (cy1 + cy2) / 2, anchor: 'start' }
       } else {
         const laneY = H + 24 + backLane++ * 16
-        const sx = b1.x + b1.w - 16
-        const tx = b2.x + b2.w / 2
+        const sx = b1.x + b1.w * (0.72 - 0.18 * (bump(backOut, e.from) % 3))
+        const tx = b2.x + b2.w * (0.5 + 0.14 * (bump(backIn, e.to) % 3))
         pts = [
           { x: sx, y: b1.y + b1.h },
           { x: sx, y: laneY },
@@ -1140,13 +1192,22 @@ function graphRoutes(edges, lay, LR) {
         ]
         plan = { x: (sx + tx) / 2, y: laneY - 8, anchor: 'middle' }
       }
+    } else if (r2 > r1 + 1) {
+      const laneX = W + 24 + jumpLane++ * 14
+      const sy = b1.y + b1.h * 0.6
+      const ty = b2.y + b2.h * 0.6
+      pts = [
+        { x: b1.x + b1.w, y: sy },
+        { x: laneX, y: sy },
+        { x: laneX, y: ty },
+        { x: b2.x + b2.w, y: ty },
+      ]
+      plan = { x: laneX + 6, y: (sy + ty) / 2, anchor: 'start' }
     } else if (r2 > r1) {
       const y1 = b1.y + b1.h
       const y2 = b2.y
-      const cx1 = b1.x + b1.w / 2
-      const cx2 = b2.x + b2.w / 2
-      const sx = num(cx1 + off, b1.x + 10, b1.x + b1.w - 10)
-      const tx = num(cx2 + off, b2.x + 10, b2.x + b2.w - 10)
+      const sx = slots.start.get(i) ?? b1.x + b1.w / 2
+      const tx = slots.end.get(i) ?? b2.x + b2.w / 2
       if (Math.abs(sx - tx) < 0.75) {
         pts = [{ x: sx, y: y1 }, { x: tx, y: y2 }]
         plan = { x: sx + 8, y: (y1 + y2) / 2, anchor: 'start' }
@@ -1155,7 +1216,10 @@ function graphRoutes(edges, lay, LR) {
         pts = [{ x: sx, y: y1 }, { x: sx, y: my }, { x: tx, y: my }, { x: tx, y: y2 }]
         const lo = Math.min(sx, tx)
         const hi = Math.max(sx, tx)
-        plan = { cand: [{ y: my - 11, pref: (lo + hi) / 2, lo: lo + 4, hi: hi - 4 }], maxW: hi - lo - 16 }
+        plan =
+          hi - lo < 52
+            ? { x: hi + 8, y: my - 8, anchor: 'start' }
+            : { cand: [{ y: my - 11, pref: (lo + hi) / 2, lo: lo + 4, hi: hi - 4 }], maxW: hi - lo - 16 }
       }
     } else if (r2 === r1) {
       const laneY = H + 20 + sideLane++ * 14
@@ -1164,13 +1228,13 @@ function graphRoutes(edges, lay, LR) {
       pts = [{ x: cx1, y: b1.y + b1.h }, { x: cx1, y: laneY }, { x: cx2, y: laneY }, { x: cx2, y: b2.y + b2.h }]
       plan = { x: (cx1 + cx2) / 2, y: laneY - 8, anchor: 'middle' }
     } else {
-      const laneX = W + 20 + backLane++ * 14
-      const sy = b1.y + b1.h - 10
-      const ty = b2.y + b2.h - 10
+      const laneX = W + 22 + backLane++ * 14
+      const sy = b1.y + b1.h * (0.78 - 0.18 * (bump(backOut, e.from) % 3))
+      const ty = b2.y + b2.h * (0.5 + 0.14 * (bump(backIn, e.to) % 3))
       pts = [{ x: b1.x + b1.w, y: sy }, { x: laneX, y: sy }, { x: laneX, y: ty }, { x: b2.x + b2.w, y: ty }]
       plan = { x: laneX + 6, y: (sy + ty) / 2, anchor: 'start' }
     }
-    routes.push({ key, pts, d: roundedPath(pts), style })
+    routes.push({ key, pts, d: roundedPath(pts, 6), style })
     if (e.label) {
       labels.push({ key, text: fitLabel(str(e.label), plan.maxW || 96, 10.5), ...plan })
     }
