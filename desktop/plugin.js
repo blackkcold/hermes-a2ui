@@ -4,8 +4,8 @@
 // (plugin-data/hermes-a2ui/boards/<id>.json) and is fetched with ctx.rest; this file only
 // draws it with the app's own tokens. No HTML, no network beyond ctx.rest, no literal colors.
 //
-// Look: Apple HIG / Material 3 inspired — one hairline-bordered surface, grouped cards,
-// segmented tabs, tabular numerals, soft tonal fills, a 4/8/12/16 spacing rhythm.
+// Look: compact tonal report — soft accent-tinted cards, hairline section headers, tight rhythm,
+// tabular numerals (Material 3 / Apple HIG, report-dense).
 import { TRANSCRIPT_DIRECTIVE_AREA, host } from '@hermes/plugin-sdk'
 import { useEffect, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
@@ -40,79 +40,80 @@ const toneColor = (tone, fallback = 'accent') => hue[tone] || hue[fallback]
 /* ---------- stylesheet ---------- */
 
 const CSS = `
-.a2-surface{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;border:1px solid var(--ui-stroke-tertiary);background:color-mix(in srgb,var(--ui-text-primary) 3%,transparent);box-shadow:0 1px 2px color-mix(in srgb,var(--ui-text-primary) 6%,transparent);color:var(--ui-text-primary);font-size:13.5px;line-height:1.5;letter-spacing:0.003em;min-width:0;max-width:100%;box-sizing:border-box;-webkit-font-smoothing:antialiased;container-type:inline-size;container-name:a2}
+.a2-surface{display:flex;flex-direction:column;gap:11px;padding:14px;border-radius:18px;border:none;background:transparent;box-shadow:none;color:var(--ui-text-primary);font-size:13px;line-height:1.47;letter-spacing:0.003em;min-width:0;max-width:100%;box-sizing:border-box;-webkit-font-smoothing:antialiased;container-type:inline-size;container-name:a2}
 .a2-surface *{box-sizing:border-box}
 .a2-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.a2-h1{font-size:20px;font-weight:600;letter-spacing:-0.015em;line-height:1.3}
-.a2-h2{font-size:16px;font-weight:600;letter-spacing:-0.01em;line-height:1.35}
-.a2-h3{font-size:14px;font-weight:600;letter-spacing:-0.005em}
-.a2-caption{font-size:12px;color:var(--ui-text-tertiary)}
-.a2-mono{font-family:${MONO};font-size:12.5px}
-.a2-muted{font-size:12px;color:var(--ui-text-tertiary);font-style:italic}
-.a2-col{display:flex;flex-direction:column;gap:10px;min-width:0}
-.a2-col-s{gap:6px}
-.a2-col-l{gap:16px}
-.a2-row{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.a2-h1{font-size:19px;font-weight:600;letter-spacing:-0.015em;line-height:1.3}
+.a2-h2{font-size:16.5px;font-weight:600;letter-spacing:-0.01em;line-height:1.35}
+.a2-h3{font-size:13.5px;font-weight:600;letter-spacing:-0.005em}
+.a2-caption{font-size:11.5px;color:var(--ui-text-tertiary)}
+.a2-mono{font-family:${MONO};font-size:12px}
+.a2-muted{font-size:11.5px;color:var(--ui-text-tertiary);font-style:italic}
+.a2-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.a2-col-s{gap:5px}
+.a2-col-l{gap:13px}
+.a2-row{display:flex;gap:10px;align-items:stretch;min-width:0}
 .a2-row-wrap{flex-wrap:wrap}
-.a2-cell{flex:1 1 0;min-width:0}
+.a2-cell{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.a2-cell>*{flex:1 1 auto;min-width:0}
 .a2-cell-fixed{flex:0 0 auto;min-width:0}
-.a2-card{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ui-text-primary) 4.5%,transparent);border:1px solid var(--ui-stroke-quaternary);min-width:0}
-.a2-card-head{display:flex;align-items:baseline}
-.a2-card-title{font-size:13px;font-weight:600}
-.a2-card-sub{font-size:12px;color:var(--ui-text-tertiary);margin-left:8px}
-.a2-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:500;line-height:1.55;white-space:nowrap;letter-spacing:0.01em}
-.a2-stat{display:flex;flex-direction:column;gap:1px;min-width:0}
-.a2-stat-label{font-size:12px;color:var(--ui-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-card{display:flex;flex-direction:column;gap:8px;padding:11px 13px;border-radius:16px;background:color-mix(in srgb,var(--ui-accent) 5%,color-mix(in srgb,var(--ui-text-primary) 3%,transparent));border:none;min-width:0}
+.a2-card-head{display:flex;align-items:baseline;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--ui-accent) 8%,var(--ui-stroke-quaternary))}
+.a2-card-title{font-size:12.5px;font-weight:600;color:var(--ui-text-secondary);letter-spacing:0.005em}
+.a2-card-sub{font-size:11.5px;color:var(--ui-text-tertiary);margin-left:8px}
+.a2-badge{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:550;line-height:1.6;white-space:nowrap;letter-spacing:0.01em}
+.a2-stat{display:flex;flex-direction:column;gap:0;min-width:0}
+.a2-stat-label{font-size:11.5px;color:var(--ui-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a2-stat-row{display:flex;align-items:baseline;min-width:0}
-.a2-stat-value{font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.15;font-variant-numeric:tabular-nums}
-.a2-stat-unit{font-size:12px;color:var(--ui-text-secondary);margin-left:3px}
-.a2-stat-delta{font-size:12px;font-weight:500;color:var(--ui-text-secondary);margin-left:6px}
-.a2-stat-note{font-size:11.5px;color:var(--ui-text-quaternary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.a2-divider{display:flex;align-items:center;gap:10px;margin:2px 0}
-.a2-divider-label{font-size:11.5px;color:var(--ui-text-quaternary);letter-spacing:0.02em;white-space:nowrap}
+.a2-stat-value{font-size:24px;font-weight:600;letter-spacing:-0.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+.a2-stat-unit{font-size:11.5px;color:var(--ui-text-secondary);margin-left:3px}
+.a2-stat-delta{font-size:11.5px;font-weight:500;color:var(--ui-text-secondary);margin-left:6px}
+.a2-stat-note{font-size:11px;color:var(--ui-text-quaternary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-divider{display:flex;align-items:center;gap:10px;margin:0}
+.a2-divider-label{font-size:11px;color:var(--ui-text-quaternary);letter-spacing:0.02em;white-space:nowrap}
 .a2-divider-line{flex:1;height:1px;background:var(--ui-stroke-tertiary)}
-.a2-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-primary) 6%,transparent);align-self:flex-start;max-width:100%;overflow-x:auto}
-.a2-seg-btn{border:none;background:transparent;font:inherit;font-size:12.5px;font-weight:500;color:var(--ui-text-tertiary);padding:4px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease}
+.a2-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ui-accent) 8%,transparent);align-self:flex-start;max-width:100%;overflow-x:auto}
+.a2-seg-btn{border:none;background:transparent;font:inherit;font-size:12px;font-weight:500;color:var(--ui-text-tertiary);padding:3px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease}
 .a2-seg-btn:hover{color:var(--ui-text-primary)}
 .a2-seg-btn.is-on{background:var(--ui-bg-elevated,var(--ui-bg-card));color:var(--ui-text-primary);box-shadow:0 1px 2px color-mix(in srgb,var(--ui-text-primary) 12%,transparent)}
-.a2-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px}
-.a2-list.is-dense{gap:3px;font-size:13px}
+.a2-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.a2-list.is-dense{gap:3px;font-size:12.5px}
 .a2-list li{overflow-wrap:anywhere}
 .a2-list li::marker{color:var(--ui-text-quaternary)}
 .a2-table-wrap{overflow-x:auto;min-width:0}
-.a2-table-caption{font-size:11.5px;color:var(--ui-text-tertiary);margin-bottom:6px}
-.a2-table{border-collapse:collapse;width:100%;font-size:13px}
-.a2-table th{font-size:11.5px;font-weight:500;color:var(--ui-text-tertiary);text-align:left;padding:0 8px 7px;border-bottom:1px solid var(--ui-stroke-secondary);white-space:nowrap;letter-spacing:0.02em}
-.a2-table td{padding:8px;border-bottom:1px solid var(--ui-stroke-quaternary);vertical-align:top;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.a2-table-caption{font-size:11.5px;color:var(--ui-text-tertiary);margin-bottom:4px}
+.a2-table{border-collapse:collapse;width:100%;font-size:12.5px}
+.a2-table th{font-size:11px;font-weight:500;color:var(--ui-text-tertiary);text-align:left;padding:0 8px 5px;border-bottom:1px solid var(--ui-stroke-secondary);white-space:nowrap;letter-spacing:0.02em}
+.a2-table td{padding:6px 8px;border-bottom:1px solid var(--ui-stroke-quaternary);vertical-align:top;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .a2-table tbody tr:last-child td{border-bottom:none}
 .a2-table tbody tr:hover td{background:color-mix(in srgb,var(--ui-text-primary) 3%,transparent)}
-.a2-table.is-dense td{padding:5px 8px;font-size:12.5px}
+.a2-table.is-dense td{padding:4px 8px;font-size:12px}
 .a2-table td.is-wide{white-space:normal;max-width:360px}
 .a2-num{text-align:right;font-variant-numeric:tabular-nums}
 .a2-center{text-align:center}
 .a2-best{font-weight:600;color:var(--ui-accent)}
-.a2-callout{display:flex;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid color-mix(in srgb,var(--tone) 18%,transparent);background:color-mix(in srgb,var(--tone) 8%,transparent);min-width:0}
+.a2-callout{display:flex;gap:9px;padding:10px 12px;border-radius:14px;border:none;background:color-mix(in srgb,var(--tone) 10%,transparent);min-width:0}
 .a2-callout-icon{width:16px;height:16px;flex:0 0 16px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1;color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent);margin-top:1px}
-.a2-callout-body{min-width:0;display:flex;flex-direction:column;gap:2px}
-.a2-callout-title{font-size:13px;font-weight:600;color:var(--tone)}
-.a2-callout-text{font-size:13px;color:var(--ui-text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
-.a2-bar{display:flex;align-items:center;gap:12px;min-width:0}
-.a2-bar-label{width:110px;flex:0 0 110px;font-size:12.5px;color:var(--ui-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-callout-body{min-width:0;display:flex;flex-direction:column;gap:1px}
+.a2-callout-title{font-size:12.5px;font-weight:600;color:var(--tone)}
+.a2-callout-text{font-size:12.5px;color:var(--ui-text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.a2-bar{display:flex;align-items:center;gap:10px;min-width:0}
+.a2-bar-label{width:96px;flex:0 0 96px;font-size:12px;color:var(--ui-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a2-bar-track{flex:1;min-width:40px;height:6px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-primary) 7%,transparent);overflow:hidden}
 .a2-bar-fill{height:100%;border-radius:999px;background:var(--tone)}
-.a2-bar-value{width:76px;flex:0 0 76px;text-align:right;font-size:12px;color:var(--ui-text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.a2-fig{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.a2-bar-value{width:70px;flex:0 0 70px;text-align:right;font-size:11.5px;color:var(--ui-text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-fig{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
 .a2-chart{width:100%;display:block;overflow:visible}
-.a2-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--ui-text-secondary)}
+.a2-legend{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:11.5px;color:var(--ui-text-secondary)}
 .a2-legend-item{display:inline-flex;align-items:center;gap:5px}
 .a2-legend-dot{width:7px;height:7px;border-radius:999px;background:var(--tone)}
 .a2-axis{font-size:11px;color:var(--ui-text-quaternary);font-variant-numeric:tabular-nums}
-.a2-bs{display:flex;flex-direction:column;gap:7px;min-width:0}
+.a2-bs{display:flex;flex-direction:column;gap:6px;min-width:0}
 .a2-bs-row{display:flex;align-items:center;gap:10px;min-width:0}
-.a2-bs-label{width:110px;flex:0 0 110px;font-size:12.5px;color:var(--ui-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-bs-label{width:96px;flex:0 0 96px;font-size:12px;color:var(--ui-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a2-bs-track{flex:1;min-width:40px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-primary) 7%,transparent);display:flex;overflow:hidden;gap:2px}
 .a2-bs-seg{height:100%}
-.a2-bs-val{width:84px;flex:0 0 84px;text-align:right;font-size:12px;color:var(--ui-text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2-bs-val{width:74px;flex:0 0 74px;text-align:right;font-size:11.5px;color:var(--ui-text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a2-trend{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;row-gap:3px;align-items:stretch;min-width:0}
 .a2-trend.is-compact{display:block}
 .a2-yaxis{position:relative;width:30px}
@@ -122,24 +123,24 @@ const CSS = `
 .a2-xaxis{position:relative;height:13px;font-size:10.5px;line-height:1;color:var(--ui-text-quaternary);min-width:0}
 .a2-xaxis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
 .a2-tl{display:flex;flex-direction:column;min-width:0}
-.a2-tl-item{display:flex;gap:12px;min-width:0}
+.a2-tl-item{display:flex;gap:10px;min-width:0}
 .a2-tl-when{width:76px;flex:0 0 76px;text-align:right;font-family:${MONO};font-size:11.5px;color:var(--ui-text-tertiary);padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a2-tl-rail{width:12px;flex:0 0 12px;display:flex;flex-direction:column;align-items:center}
 .a2-tl-dot{width:8px;height:8px;border-radius:999px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
 .a2-tl-span{width:8px;height:8px;border-radius:2.5px;margin-top:5px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 16%,transparent);flex:0 0 auto}
 .a2-tl-line{flex:1;width:1px;background:var(--ui-stroke-secondary);margin:4px 0}
-.a2-tl-body{flex:1;min-width:0;padding-bottom:14px}
-.a2-tl-label{font-size:13.5px;overflow-wrap:anywhere}
-.a2-tl-note{font-size:12px;color:var(--ui-text-tertiary)}
+.a2-tl-body{flex:1;min-width:0;padding-bottom:12px}
+.a2-tl-label{font-size:13px;overflow-wrap:anywhere}
+.a2-tl-note{font-size:11.5px;color:var(--ui-text-tertiary)}
 .a2-steps{display:flex;flex-direction:column;min-width:0}
-.a2-step{display:flex;gap:10px;min-width:0}
-.a2-step-rail{width:20px;flex:0 0 20px;display:flex;flex-direction:column;align-items:center}
-.a2-step-dot{width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone);flex:0 0 auto}
+.a2-step{display:flex;gap:8px;min-width:0}
+.a2-step-rail{width:18px;flex:0 0 18px;display:flex;flex-direction:column;align-items:center}
+.a2-step-dot{width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone);flex:0 0 auto}
 .a2-step-line{flex:1;width:1px;background:var(--line,var(--ui-stroke-tertiary));margin:3px 0;position:relative;min-height:10px}
 .a2-step-line::after{content:'';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--line,var(--ui-stroke-tertiary))}
-.a2-step-body{padding-bottom:12px;min-width:0;flex:1}
-.a2-step-title{font-size:13.5px;overflow-wrap:anywhere}
-.a2-step-note{font-size:12px;color:var(--ui-text-tertiary)}
+.a2-step-body{padding-bottom:10px;min-width:0;flex:1}
+.a2-step-title{font-size:13px;overflow-wrap:anywhere}
+.a2-step-note{font-size:11.5px;color:var(--ui-text-tertiary)}
 .a2-graph{margin:0;min-width:0}
 .a2-graph svg{display:block}
 .a2-graph-edge{fill:none;stroke-width:1.4;vector-effect:non-scaling-stroke}
@@ -152,8 +153,9 @@ const CSS = `
 .a2-bar-label{width:76px;flex-basis:76px}
 .a2-bs-label{width:76px;flex-basis:76px}
 .a2-bs-val{width:64px;flex-basis:64px}
-.a2-h1{font-size:18px}
+.a2-h1{font-size:17px}
 .a2-stat-value{font-size:20px}
+.a2-card{padding:10px 11px}
 }
 @container a2 (min-width:560px){
 .a2-list.is-cols{display:block;column-count:2;column-gap:28px}
@@ -230,8 +232,21 @@ R.Row = (c, byId, depth) =>
     })
   )
 
-R.Card = (c, byId, depth) =>
-  h(
+R.Card = (c, byId, depth) => {
+  // Two or more Stats are a KPI row: lay them side by side instead of stacking (info density).
+  const comps = (c.children || []).map((id) => byId.get(id)).filter(Boolean)
+  const statsRow = comps.length > 1 && comps.every((k) => k.component === 'Stat')
+  const body = statsRow
+    ? h(
+        'div',
+        { className: 'a2-row' },
+        (c.children || []).map((cid) => {
+          const el = node(cid, byId, depth + 1)
+          return el ? h('div', { key: cid, className: 'a2-cell' }, jsx(el.type, { ...el.props })) : null
+        })
+      )
+    : h('div', { className: 'a2-col' }, kids(c.children, byId, depth))
+  return h(
     'section',
     { className: 'a2-card' },
     c.title || c.subtitle
@@ -242,8 +257,9 @@ R.Card = (c, byId, depth) =>
           c.subtitle ? h('span', { className: 'a2-card-sub' }, str(c.subtitle)) : null
         )
       : null,
-    h('div', { className: 'a2-col' }, kids(c.children, byId, depth))
+    body
   )
+}
 
 R.Divider = (c) =>
   h(
@@ -301,7 +317,7 @@ R.List = (c) => {
 }
 
 R.Badge = (c) =>
-  h('span', { className: 'a2-badge', style: { color: hue[c.tone] || hue.neutral, background: tint(c.tone, 12) } }, str(c.text))
+  h('span', { className: 'a2-badge', style: { color: hue[c.tone] || hue.neutral, background: tint(c.tone, 14) } }, str(c.text))
 
 R.Stat = (c) =>
   h(
