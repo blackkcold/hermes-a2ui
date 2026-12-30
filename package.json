@@ -4,7 +4,7 @@
   "type": "module",
   "version": "0.7.4",
   "description": "Lightest complete A2UI plugin for Hermes — JSON surfaces, host-themed panels, Markdown fallback.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "test:desktop": "node tests/desktop/run.mjs"
   },
