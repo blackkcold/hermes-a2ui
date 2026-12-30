@@ -101,4 +101,4 @@ For agent discovery use the exact repository above; it includes both `plugin.yam
     npm install && node tests/desktop/run.mjs     # desktop half contract (React SSR)
     node tests/desktop/preview.mjs /tmp/a2ui-preview  # standalone pages for a visual check
 
-MIT licensed.
+[MITNC-1.0 (MIT + NO CLAUDE)](LICENSE). This is a source-available license, not an OSI-approved open-source license. It applies to project-owned material in the current source; earlier valid grants for previously received versions and third-party terms remain unchanged. Tool compatibility does not grant permission to excluded parties.
